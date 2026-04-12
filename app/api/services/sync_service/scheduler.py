@@ -91,7 +91,6 @@ def update_schedule(target: CaldavTarget, tasks: list[Task]):
         logging.info("No tasks to schedule, exiting")
         return
 
-
     for task in tasks:
         logging.info(
             f"Task: {task.title}, duration: {task.duration}, due_date: {task.due_date}, not_before: {task.not_before}"

@@ -6,7 +6,6 @@ import requests
 from app.api.schemas.sync_service import NormalizedEvent
 
 
-
 class BaseSource(abc.ABC):
     @abc.abstractmethod
     def fetch(self) -> list[tuple[NormalizedEvent, icalendar.Event]]:

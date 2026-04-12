@@ -14,7 +14,7 @@ from api.core.auth import (
 )
 from api.db.session import get_db
 from api.models import User as UserModel
-from api.schemas import LoginRequest, Token, RegisterRequest, User
+from api.schemas import Token, RegisterRequest, User
 
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
@@ -68,4 +68,3 @@ def read_users_me(
     current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> User:
     return current_user
-

@@ -9,6 +9,7 @@ from app.api.schemas.sync_service import NormalizedEvent
 
 from api.schemas import Profile, Source, Condition, Action, Rule
 
+
 def evaluate_condition(event: NormalizedEvent, condition: Condition) -> bool:
     field_value = getattr(event, condition.field, "")
     match condition.operator:
@@ -59,7 +60,9 @@ def hash_event(event: NormalizedEvent) -> str:
 
 class SyncEngine:
     def __init__(self, config: Profile):
-        assert config.main_calendar is not None, "Main calendar configuration is required"
+        assert config.main_calendar is not None, (
+            "Main calendar configuration is required"
+        )
         logging.info(
             f"Initializing SyncEngine for destination: {config.main_calendar.url}"
         )

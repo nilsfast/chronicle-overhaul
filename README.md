@@ -4,6 +4,7 @@ Chronicle is a web-based calendar app focused on syncing calendars and smart sch
 It helps you to manage multiple calendars using profiles and scheduling tasks around your events.
 
 ## Features
+
 - Connect multiple calendar sources (CalDAV, iCal)
 - Aggregate events into one main calendar
 - Organize calendars using profiles

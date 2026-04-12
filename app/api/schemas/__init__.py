@@ -2,6 +2,7 @@ from pydantic import BaseModel, EmailStr, Field, ConfigDict, AliasChoices
 
 from datetime import datetime
 
+
 class Token(BaseModel):
     access_token: str
     token_type: str
@@ -15,6 +16,7 @@ class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
 
+
 class User(BaseModel):
     email: str | None = None
     full_name: str | None = None
@@ -24,10 +26,10 @@ class User(BaseModel):
 class UserInDB(User):
     hashed_password: str
 
+
 class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
-
 
 
 class Calendar(BaseModel):
@@ -92,20 +94,22 @@ class ProfileReadFull(ProfileReadShort):
     main_calendar: CalendarRead | None
 
 
-
 class Action(BaseModel):
     type: str
     field: dict
+
 
 class Condition(BaseModel):
     field: str
     operator: str
     value: str
 
+
 class Rule(BaseModel):
     enabled: bool
     conditions: list[Condition]
     actions: list[Action]
+
 
 class Source(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -114,12 +118,13 @@ class Source(BaseModel):
     calendar_id: str
     calendar: CalendarRead
     ruleset: list[Rule]
-   
+
 
 class SourceCreate(BaseModel):
     calendar_id: str = Field(
         ..., validation_alias=AliasChoices("calendar_id", "calendar")
     )
+
 
 class Task(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -155,6 +160,7 @@ class UpdateTask(BaseModel):
     profile_id: str | None = None
     completed: bool | None = None
 
+
 class Profile(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -163,6 +169,7 @@ class Profile(BaseModel):
     main_calendar: CalendarRead | None
     calendar_sources: list[Source] = []
     tasks: list[Task] = []
+
 
 class TaskEvent(BaseModel):
     id: str

@@ -1,4 +1,4 @@
-# User 
+# User
 
 Chronicle is a web-based calendar app designed for calendar syncing, managing and smart scheduling.
 
@@ -37,7 +37,7 @@ The main calendar must support CalDAV.
 
 You can connect external calendar sources (iCal or CalDAV) to your profile using the **Calendar Sources** feature. This way you can sync your events and appointments into your calendar profile. After adding your calendar sources, use `Sync Now` to push them to your main calendar.
 
-You can get an overview of all added calendars and add additional, new sources in the **Calendars** tab. 
+You can get an overview of all added calendars and add additional, new sources in the **Calendars** tab.
 
 ### Smart Scheduling
 
@@ -46,7 +46,7 @@ You can create tasks in Chronicle which support smart scheduling. This means tha
 1. Click `Synchronize Now` to process tasks
 2. Then go to `Manage` → `Sync Now` to push them to your calendar
 
-After creating your profile, it will appear in the navigation bar where you can add tasks for your profile. 
+After creating your profile, it will appear in the navigation bar where you can add tasks for your profile.
 
 Chronicle Events can be smart scheduled. So you can input something like:
 
@@ -64,4 +64,3 @@ With this information Chronicle finds free slots, creates these appointments and
 # Questions?
 
 Feel free to open Issues if you have any questions.
-

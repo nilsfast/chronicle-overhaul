@@ -5,6 +5,7 @@ import logging
 
 from api.services.sync_service.scheduler import update_schedule
 
+
 @celery_app.task(name="app.tasks.sync_profile", pydantic=True)
 def sync_profile(profile: Profile):
     try:

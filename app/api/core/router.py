@@ -10,5 +10,3 @@ api_router.include_router(health_router)
 api_router.include_router(profile_router, prefix="/profile", tags=["profile"])
 api_router.include_router(calendar_router, prefix="/calendar", tags=["calendar"])
 api_router.include_router(task_router, prefix="/task", tags=["task"])
-
-

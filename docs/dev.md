@@ -4,7 +4,7 @@
 
 - Docker / Podman
 - Python (backend / worker)
-- uv 
+- uv
 - Node.js (frontend)
 
 ## Local Development
@@ -18,6 +18,7 @@ docker compose -f compose.yaml up --build -d
 ```
 
 ### Backend
+
 ```bash
 cd services/backend
 uv sync
@@ -27,6 +28,7 @@ uv run uvicorn app.main:app --reload
 The backend will be available at: `http://localhost:8000`
 
 ### Frontend
+
 ```bash
 cd services/frontend
 npm install
@@ -108,17 +110,20 @@ alembic revision -m "describe your change"
 ```
 
 Apply migrations:
+
 ```bash
 alembic upgrade head
 ```
 
 Check current state:
+
 ```bash
 alembic history
 alembic current
 ```
 
 Rollback (if needed):
+
 ```bash
 alembic downgrade -1
 ```
@@ -126,7 +131,6 @@ alembic downgrade -1
 ## API
 
 The available endpoints can be accessed via the Swagger UI: `http://localhost:8000/docs`
-
 
 ## File Structure
 

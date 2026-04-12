@@ -5,13 +5,14 @@ Common mistakes are described if these are known.
 
 ## Installation
 
-To install chronicle, you need to have Docker (or Podman) installed on your system. 
+To install chronicle, you need to have Docker (or Podman) installed on your system.
 
-1. Clone the repository 
+1. Clone the repository
 
 ```bash
 git clone https://github.com/chronicle-cal/chronicle.git
 ```
+
 2. Create a `.env` file based on `.env.example`.
 
 3. Launch chronicle using Docker
@@ -21,8 +22,9 @@ docker compose -f compose.yaml up --build -d
 ```
 
 4. Access the services:
-- Frontend: `http://localhost:3000` 
-- Backend API docs: `http://localhost:8000/docs` 
+
+- Frontend: `http://localhost:3000`
+- Backend API docs: `http://localhost:8000/docs`
 - RabbitMQ management: `http://localhost:15672` (credentials defined in `.env`)
 
 ## Services
@@ -45,11 +47,13 @@ docker compose logs -f
 ## Service Management
 
 Stop all containers:
+
 ```bash
 docker compose -f compose.yaml down
 ```
 
 Restart services:
+
 ```bash
 docker compose restart
 ```
@@ -85,19 +89,25 @@ When updating chronicle, the migrations are run automatically when you start the
 ## Troubleshooting
 
 ### Services not starting
+
 - Check logs
+
 ```bash
 docker compose logs
 ```
 
 ### Backend Errors
+
 - Verify container is running
 - Health check: `http://localhost:8000/api/health`
 
 ### Worker / Sync not working
+
 - Check worker logs:
+
 ```bash
   docker compose logs -f worker
 ```
+
 - Verify RabbitMQ is running
 - Restart services if needed
