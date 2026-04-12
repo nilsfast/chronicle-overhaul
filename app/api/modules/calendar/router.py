@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.models import User
-from app.models import Calendar
-from app.schemas import CalendarRead, CalendarCreate
-from app.core.auth import get_current_active_user, auth_responses
-from app.db.session import get_db
+from api.models import User
+from api.models import Calendar
+from api.schemas import CalendarRead, CalendarCreate
+from api.core.auth import get_current_active_user, auth_responses
+from api.db.session import get_db
 
 calendar_router = APIRouter(
     responses=auth_responses,

@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.models import CalendarProfile, Task
-from app.schemas import Task as TaskSchema, CreateTask, UpdateTask
-from app.core.auth import get_current_active_user
-from app.db.session import get_db
-from app.core.auth import auth_responses
+from api.models import CalendarProfile, Task
+from api.schemas import Task as TaskSchema, CreateTask, UpdateTask
+from api.core.auth import get_current_active_user
+from api.db.session import get_db
+from api.core.auth import auth_responses
 
 task_router = APIRouter(
     responses=auth_responses,

@@ -2,12 +2,12 @@ import hashlib
 import logging
 import re
 
-from app.services.sync_service.sources import IcsSource, BaseSource
-from app.services.sync_service.targets import CaldavTarget
-from app.app.schemas.sync_service import NormalizedEvent
+from api.services.sync_service.sources import IcsSource, BaseSource
+from api.services.sync_service.targets import CaldavTarget
+from app.api.schemas.sync_service import NormalizedEvent
 
 
-from app.schemas import Profile, Source, Condition, Action, Rule
+from api.schemas import Profile, Source, Condition, Action, Rule
 
 def evaluate_condition(event: NormalizedEvent, condition: Condition) -> bool:
     field_value = getattr(event, condition.field, "")

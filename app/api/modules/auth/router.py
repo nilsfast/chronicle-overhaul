@@ -5,16 +5,16 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
-from app.core.auth import (
+from api.core.auth import (
     authenticate_user,
     create_access_token,
     get_current_active_user,
     get_password_hash,
     auth_responses,
 )
-from app.db.session import get_db
-from app.models import User as UserModel
-from app.schemas import LoginRequest, Token, RegisterRequest, User
+from api.db.session import get_db
+from api.models import User as UserModel
+from api.schemas import LoginRequest, Token, RegisterRequest, User
 
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 

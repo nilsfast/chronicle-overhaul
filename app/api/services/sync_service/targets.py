@@ -2,7 +2,7 @@ import datetime
 import caldav
 import icalendar
 import logging
-from app.app.schemas.sync_service import NormalizedEvent
+from app.api.schemas.sync_service import NormalizedEvent
 
 
 class CaldavTarget:

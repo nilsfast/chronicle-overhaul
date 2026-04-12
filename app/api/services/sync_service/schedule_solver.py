@@ -1,8 +1,8 @@
 import datetime
 
 from ortools.sat.python import cp_model
-from app.services.sync_service.utils import schedule_time_to_datetime
-from app.schemas import Task, TaskEvent
+from api.services.sync_service.utils import schedule_time_to_datetime
+from api.schemas import Task, TaskEvent
 
 DAY_DURATION_IN_MINUTES = 24 * 60
 

@@ -5,7 +5,7 @@ from sqlalchemy import DateTime, ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Integer, Boolean
 from sqlalchemy.types import JSON
-from app.db.base import Base
+from api.db.base import Base
 
 
 class BaseModel(Base):

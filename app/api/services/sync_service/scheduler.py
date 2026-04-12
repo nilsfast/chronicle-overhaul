@@ -1,11 +1,11 @@
 import datetime
 import logging
-from app.services.sync_service.schedule_solver import SchedulingSolver
-from app.services.sync_service.utils import datetime_to_schedule_time
+from api.services.sync_service.schedule_solver import SchedulingSolver
+from api.services.sync_service.utils import datetime_to_schedule_time
 from icalendar import Event
 from uuid import uuid4
-from app.schemas import Task
-from app.services.sync_service.targets import CaldavTarget
+from api.schemas import Task
+from api.services.sync_service.targets import CaldavTarget
 
 HORIZON = datetime.timedelta(weeks=2)
 

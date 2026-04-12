@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 
-from app.modules.profile.tasks import sync_profile
-from app.core.auth import get_current_active_user, auth_responses
-from app.db.session import get_db
-from app.models import CalendarProfile as ProfileModel, CalendarSource, User
-from app.schemas import ProfileCreate, Source, ProfileReadShort,  SourceCreate, Profile
+from api.modules.profile.tasks import sync_profile
+from api.core.auth import get_current_active_user, auth_responses
+from api.db.session import get_db
+from api.models import CalendarProfile as ProfileModel, CalendarSource, User
+from api.schemas import ProfileCreate, Source, ProfileReadShort,  SourceCreate, Profile
 
 
 def _get_profile_or_404(profile_id: str, user: User, db: Session) -> ProfileModel:

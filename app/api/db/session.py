@@ -1,6 +1,6 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from app.core.config import settings
+from api.core.config import settings
 
 # Synchronous engine for migrations and initial setup
 engine = create_engine(settings.DATABASE_URL)
