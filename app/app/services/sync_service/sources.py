@@ -26,7 +26,7 @@ class IcsSource(BaseSource):
         cal = icalendar.Calendar.from_ical(resp.text)
         events = []
 
-        for component in cal.walk("VEVENT"):
+        for component in cal.events:
             norm = NormalizedEvent(
                 uid=str(component.get("UID")),
                 summary=str(component.get("SUMMARY", "")),

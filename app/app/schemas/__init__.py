@@ -163,3 +163,10 @@ class Profile(BaseModel):
     main_calendar: CalendarRead | None
     calendar_sources: list[Source] = []
     tasks: list[Task] = []
+
+class TaskEvent(BaseModel):
+    id: str
+    title: str
+    description: str | None = None
+    start: datetime
+    end: datetime

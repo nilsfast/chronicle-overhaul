@@ -16,6 +16,7 @@ dependencies = [
     "pyjwt>=2.12.1",
     "requests>=2.33.1",
     "sqlalchemy>=2.0.49",
+    "types-requests>=2.33.0.20260408",
 ]
 
 [dependency-groups]

@@ -23,7 +23,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 DUMMY_HASH = password_hash.hash("dummypassword")
 
 auth_responses = {
-    status.HTTP_401_UNAUTHORIZED: {
+    401: {
         "description": "Unauthorized",
         "content": {
             "application/json": {
@@ -72,7 +72,7 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None):
 
 async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)], db: Session = Depends(get_db)):
     credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
+        status_code=401,
         detail="Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
