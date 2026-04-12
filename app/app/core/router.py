@@ -1,8 +1,8 @@
 from fastapi import APIRouter
-from app.api.health import router as health_router
-from app.api.calendar import calendar_router
-from app.api.task import task_router
-from app.api.profile import profile_router
+from app.app.core.health import router as health_router
+from app.app.modules.calendar.router import calendar_router
+from app.app.modules.task.router import task_router
+from app.app.modules.profile.router import profile_router
 
 api_router = APIRouter()
 

@@ -1,4 +1,4 @@
-from app.core.celery_app import celery_app
+from app.worker.celery_app import celery_app
 from app.services.sync_service.sync_engine import SyncEngine
 from app.schemas import Profile
 import logging

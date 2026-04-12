@@ -3,7 +3,7 @@ import abc
 import icalendar
 import requests
 
-from app.services.sync_service.schemas import NormalizedEvent
+from app.app.schemas.sync_service import NormalizedEvent
 
 
 

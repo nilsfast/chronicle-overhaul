@@ -1,6 +1,6 @@
 from fastapi import FastAPI
-from app.api.router import api_router
-from app.api.auth import router as auth_router
+from app.app.core.router import api_router
+from app.app.modules.auth.router import router as auth_router
 
 app = FastAPI(title="Chronicle API")
 
