@@ -140,7 +140,7 @@ class Task(BaseModel):
     profile_id: str | None = None
 
 
-class CreateTask(BaseModel):
+class TaskCreate(BaseModel):
     title: str
     description: str | None = None
     due_date: datetime | None = None

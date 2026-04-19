@@ -1,0 +1,42 @@
+{% extends "base.html" %} {% block title %}Dashboard — Chronicle{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+
+<p>
+  Welcome to your dashboard! This is where you'll see an overview of your
+  activity and recent updates.
+</p>
+
+<ul>
+  {% for profile in profiles %}
+  <li>
+    <a href="/profiles/{{ profile.id }}">{{ profile.name }}</a>
+  </li>
+  {% endfor %}
+</ul>
+
+{% endblock %} {% block sidebar %}
+
+<h3>Profiles</h3>
+<ul style="padding: 1rem">
+  {% for profile in profiles %}
+  <li class="chr-sidebar-link">
+    <a href="/profiles/{{ profile.id }}">{{ profile.name }}</a>
+  </li>
+  {% endfor %}
+</ul>
+<button class="chr-btn chr-btn-primary">New Profile</button>
+
+<ul style="padding-top: 2rem">
+  <li class="chr-sidebar-link">
+    <a href="/manage-profiles">Manage Profiles</a>
+  </li>
+  <li class="chr-sidebar-link">
+    <a href="/calendars">Calendars</a>
+  </li>
+  <li class="chr-sidebar-link">
+    <a href="/settings">Settings</a>
+  </li>
+</ul>
+
+{% endblock %}

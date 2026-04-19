@@ -1,0 +1,68 @@
+{% if not tasks %}
+<p class="chr-hint">No tasks found.</p>
+{% else %}
+<div>
+  {% for task in tasks %}
+  <div class="chr-task-item">
+    <div style="flex: 1; min-width: 0">
+      <div
+        style="
+          font-weight: 600;
+          color: var(--text);
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+        "
+      >
+        <input type="checkbox" style="cursor: pointer" />
+        {{ task.title }}
+      </div>
+      <div
+        style="font-size: 0.875rem; color: var(--muted); margin-top: 0.25rem"
+      >
+        {{ task.description }}
+      </div>
+      <div
+        style="
+          display: flex;
+          gap: 1rem;
+          margin-top: 0.5rem;
+          font-size: 0.75rem;
+          color: var(--muted);
+        "
+      >
+        {% if task.priority %}
+        <span>{{ task.priority }}</span>
+        {% endif %} {% if task.due_date %}
+        <span>{{ task.due_date }}</span>
+        {% endif %} {% if task.duration %}
+        <span>{{ task.duration }} mins</span>
+        {% endif %}
+      </div>
+    </div>
+    <div style="display: flex; gap: 0.375rem; flex-shrink: 0">
+      <a
+        class="chr-btn chr-btn-ghost"
+        href="/tasks/{{ task.id }}/edit"
+        title="Edit"
+        >Edit</a
+      >
+      <form
+        method="POST"
+        action="/tasks/{{ task.id }}/delete"
+        style="display: inline"
+      >
+        <button
+          class="chr-btn chr-btn-ghost"
+          type="submit"
+          title="Delete"
+          onclick="return confirm('Delete this task?');"
+        >
+          Delete
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

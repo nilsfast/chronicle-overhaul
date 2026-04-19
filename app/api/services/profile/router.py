@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 
-from api.modules.profile.tasks import sync_profile
+from api.services.profile.tasks import sync_profile
 from api.core.auth import get_current_active_user, auth_responses
 from api.db.session import get_db
 from api.models import CalendarProfile as ProfileModel, CalendarSource, User

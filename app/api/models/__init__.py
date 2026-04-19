@@ -1,1 +1,1 @@
-from .models import User, Calendar, CalendarProfile, CalendarSource, Base  # noqa: F401
+from .models import User, Calendar, CalendarProfile, CalendarSource, Base, Task  # noqa: F401

@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from api.models import CalendarProfile, Task
-from api.schemas import Task as TaskSchema, CreateTask, UpdateTask
+from api.schemas import Task as TaskSchema, TaskCreate, UpdateTask
 from api.core.auth import get_current_active_user
 from api.db.session import get_db
 from api.core.auth import auth_responses
@@ -33,7 +33,7 @@ async def list_tasks(
     "", response_model=TaskSchema, status_code=201, operation_id="create_task"
 )
 async def create_task(
-    task_data: CreateTask,
+    task_data: TaskCreate,
     user=Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):

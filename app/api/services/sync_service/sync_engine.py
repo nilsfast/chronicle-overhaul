@@ -4,7 +4,7 @@ import re
 
 from api.services.sync_service.sources import IcsSource, BaseSource
 from api.services.sync_service.targets import CaldavTarget
-from app.api.schemas.sync_service import NormalizedEvent
+from api.schemas.sync_service import NormalizedEvent
 
 
 from api.schemas import Profile, Source, Condition, Action, Rule
