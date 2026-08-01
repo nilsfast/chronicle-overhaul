@@ -23,15 +23,16 @@ docker compose -f compose.yaml up --build -d
 
 4. Access the services:
 
-- Frontend: `http://localhost:3000`
-- Backend API docs: `http://localhost:8000/docs`
+- Chronicle (web UI + API): `http://localhost:8000`
+- API docs: `http://localhost:8000/docs`
 - RabbitMQ management: `http://localhost:15672` (credentials defined in `.env`)
 
 ## Services
 
-- `backend`: Provides the REST API (FastAPI)
-- `worker`: Handles background jobs and synchronization
-- `frontend`: React application built with Vite and served via Nginx
+- `backend`: Provides the REST API (FastAPI) and the server-rendered web
+  UI, from the same process — there is no separate frontend service
+- `worker`: Handles background jobs and synchronization (Celery). Same
+  image as `backend`, started with a different command
 - `postgres`: PostgreSQL database storing application data
 - `rabbitmq`: Message broker for asynchronous communication
 
@@ -75,7 +76,7 @@ docker compose -f compose.yaml up --build
 
 For production use, Chronicle should be deployed behind a reverse proxy (e.g. Nginx or Traefik) with HTTPS enabled.
 
-Only the frontend (and optionally the backend API) should be exposed to the outside world. Internal services such as PostgreSQL, RabbitMQ and the worker should not be publicly accessible.
+Only the `backend` service should be exposed to the outside world. Internal services such as PostgreSQL, RabbitMQ and the worker should not be publicly accessible.
 
 Configuration is managed via the `.env` file and should be adapted for the target environment.
 

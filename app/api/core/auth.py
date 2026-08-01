@@ -8,17 +8,16 @@ from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import InvalidTokenError
 from pwdlib import PasswordHash
 
+from api.core.config import settings
 from api.db.session import get_db
 from api.schemas import TokenData, User
 from api.models import User as UserModel
 
-# to get a string like this run:
-# openssl rand -hex 32
-SECRET_KEY = "09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7"
-ALGORITHM = "HS256"
+SECRET_KEY = settings.SECRET_KEY
+ALGORITHM = settings.ACCESS_TOKEN_ALGORITHM
 
 password_hash = PasswordHash.recommended()
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/token")
 
 # For mitigating timing attacks
 DUMMY_HASH = password_hash.hash("dummypassword")
@@ -111,4 +110,7 @@ async def get_current_user_cookie(
 ) -> User:
     if not token:
         raise HTTPException(status_code=303, headers={"Location": "/login"})
-    return _verify_token(token, db)
+    try:
+        return _verify_token(token, db)
+    except HTTPException:
+        raise HTTPException(status_code=303, headers={"Location": "/login"})

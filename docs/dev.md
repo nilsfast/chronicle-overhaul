@@ -3,13 +3,13 @@
 ## Requirements
 
 - Docker / Podman
-- Python (backend / worker)
+- Python 3.14
 - uv
-- Node.js (frontend)
 
 ## Local Development
 
-You can either run Chronicle using Docker (recommended) or run services individually for development.
+You can either run Chronicle using Docker (recommended) or run the backend
+and worker natively against dockerized Postgres/RabbitMQ.
 
 ### Using Docker
 
@@ -17,91 +17,86 @@ You can either run Chronicle using Docker (recommended) or run services individu
 docker compose -f compose.yaml up --build -d
 ```
 
-### Backend
+This starts `postgres`, `rabbitmq`, `backend` (runs `alembic upgrade head`
+automatically, then serves the API + web UI), and `worker` (Celery).
+
+The app will be available at: `http://localhost:8000`
+
+### Running natively
+
+Start just the datastores in Docker, then run the backend/worker directly:
 
 ```bash
-cd services/backend
+docker compose up -d postgres rabbitmq
+
+cd app
 uv sync
-uv run uvicorn app.main:app --reload
+uv run uvicorn main:app --reload
 ```
 
-The backend will be available at: `http://localhost:8000`
-
-### Frontend
+In another terminal, for background sync jobs:
 
 ```bash
-cd services/frontend
-npm install
-npm run dev
+cd app
+uv run celery -A worker.worker worker --loglevel=info
 ```
 
-The frontend will be available at: `http://localhost:3000`
+The backend will be available at: `http://localhost:8000`. It serves both
+the JSON API (under `/api`) and the server-rendered htmx frontend (`/`,
+`/login`, `/dashboard`, ...) from the same process — there is no separate
+frontend service to run.
 
 ## Environment Configuration
 
-Environment variables are defined in: `.env.example`
+Environment variables are defined in `.env.example` — copy it to `.env` and
+fill in `SECRET_KEY` (generate with `openssl rand -hex 32`). `.env` is
+shared: Postgres/RabbitMQ read their own vars from it via `env_file:` in
+compose.yaml, and the app reads `DATABASE_URL`/`WORKER_BROKER_URL`/
+`SECRET_KEY` from it too (`app/api/core/config.py` locates `.env` by
+walking up from the current directory, so it loads correctly regardless of
+where you run `uvicorn`/`celery`/`alembic` from).
 
-## API Client Generation (Frontend)
-
-The frontend uses a generated API client based on the backend OpenAPI specification.
-
-If the backend API changes, you must regenerate the client. Run this command from the `services/frontend` directory.
-
-```bash
-npx @openapitools/openapi-generator-cli generate \
-  -i http://localhost:8000/openapi.json \
-  -g typescript-axios \
-  -o src/api-client
-```
-
-Make sure the backend is running before executing this command.
-
-The generated client is used by the frontend to interact with the backend API.
-
-After regenerating the client, restart the frontend development server.
+Note that `DATABASE_URL`/`WORKER_BROKER_URL` in `.env` are host-facing
+(`localhost`/`0.0.0.0`, for the "running natively" path above, connecting
+through Postgres/RabbitMQ's published ports). The `backend` and `worker`
+compose services override those two to the in-network hostnames
+(`postgres`, `rabbitmq`) themselves — see `compose.yaml`.
 
 ## Code Quality
 
 Pre-commit hooks are used for:
 
-- linting
-- formatting
-- basic checks
+- linting (ruff)
+- formatting (ruff, prettier for CSS)
+- basic checks (trailing whitespace, secret scanning, ...)
 
-Configuration:
-
-`./.pre-commit-config.yaml`
+Configuration: `./.pre-commit-config.yaml`
 
 CI/CD workflows are located in: `.github/workflows/`
 
+Note: prettier is intentionally scoped to `app/static/**/*.css` only. Its
+default HTML parser doesn't understand Jinja `{% %}` template syntax and
+can silently corrupt attribute-level expressions — don't run
+`prettier --write` against `app/web/templates/`.
+
 ### Testing
 
-Run all tests:
-
 ```bash
-cd services/backend
-pytest tests/ -v
+cd app
+uv run pytest
 ```
 
-**Run specific test:**
-
-```bash
-pytest tests/test_integration.py::test_create_sync_config -v
-```
-
-**Coverage report:**
-
-```bash
-pytest tests/ --cov --cov-report=term-missing
-```
+There is currently no test suite (`uv run pytest` reports "no tests
+collected") — this is a known gap, not a passing baseline.
 
 ## Database Migration
 
 ### Alembic
 
-Alembic is used for database migrations.
+Alembic is used for database migrations. Run these from `app/`.
 
-If database models are changed, create and apply a new migration before committing:
+If database models are changed, create and apply a new migration before
+committing:
 
 Create a migration:
 
@@ -130,48 +125,25 @@ alembic downgrade -1
 
 ## API
 
-The available endpoints can be accessed via the Swagger UI: `http://localhost:8000/docs`
+The available endpoints can be accessed via the Swagger UI:
+`http://localhost:8000/docs`
 
 ## File Structure
 
-<!-- tree -L 2-->
-
 ```bash
-├── CHANGELOG.md
+├── app                   # backend API, worker, and the server-rendered web frontend
+│   ├── api                 # JSON API (routers, models, schemas, services)
+│   ├── web                  # htmx frontend (routes + Jinja templates)
+│   ├── worker                # Celery app entrypoint
+│   ├── alembic                # database migrations
+│   ├── static                  # CSS/fonts served at /static
+│   ├── Dockerfile
+│   └── pyproject.toml
+├── docs                   # user, dev and admin docs
 ├── compose.yaml
-├── docs
-│   ├── admin.md
-│   ├── architecture
-│   ├── dev.md
-│   ├── readme.md
-│   └── user.md
-├── LICENSE
-├── package-lock.json
-├── packages
-│   └── chronicle-shared
-├── README.md
-├── release-please-config.json
-├── scripts
-│   ├── smoke
-│   ├── update_version.sh
-│   └── worker
-├── services
-│   ├── backend
-│   ├── frontend
-│   └── worker
+├── .env.example
 └── version.txt
 ```
 
-**docs:**
-Docs for User, Dev and Admin
-
-**scripts:**
-Various scripts required for this project
-
-**services:**
-Includes the main parts of this repo.
-Split into:
-
-- backend
-- frontend
-- worker
+`app/` is a single Python project — `backend` and `worker` (see
+`compose.yaml`) are the same image, started with different commands.

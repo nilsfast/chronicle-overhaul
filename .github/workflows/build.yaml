@@ -17,12 +17,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - dockerfile: ./services/backend/Dockerfile
-            image: ghcr.io/chronicle-cal/chronicle-backend
-          - dockerfile: ./services/frontend/Dockerfile
-            image: ghcr.io/chronicle-cal/chronicle-frontend
-          - dockerfile: ./services/worker/Dockerfile
-            image: ghcr.io/chronicle-cal/chronicle-worker
+          # backend and worker are the same codebase/image (app/Dockerfile),
+          # published under two tags and started with different commands
+          # (see compose.yaml). There's no separate frontend service — the
+          # UI is server-rendered by the backend itself.
+          - image: ghcr.io/chronicle-cal/chronicle-backend
+          - image: ghcr.io/chronicle-cal/chronicle-worker
     permissions:
       contents: read
       packages: write
@@ -32,8 +32,6 @@ jobs:
         uses: actions/checkout@v4
       - name: Get version from tag
         run: echo "VERSION=${GITHUB_REF_NAME}" >> $GITHUB_ENV
-      - name: Set all package versions
-        run: ./scripts/update_version.sh ${{ github.ref_name }}
       - name: Log in to the Container registry
         uses: docker/login-action@v3
         with:
@@ -58,8 +56,7 @@ jobs:
       - name: Build and push Docker images
         uses: docker/build-push-action@v6
         with:
-          context: .
-          file: ${{ matrix.dockerfile }}
+          context: ./app
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

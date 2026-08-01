@@ -1,0 +1,8 @@
+<div id="profile-list">
+  {% if not profiles %}
+  <p class="chr-hint" style="padding: 1rem">
+    No profiles yet. Create one below.
+  </p>
+  {% else %} {% for profile in profiles %} {% include
+  "partials/profile_row.html" %} {% endfor %} {% endif %}
+</div>

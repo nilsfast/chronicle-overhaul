@@ -1,0 +1,63 @@
+<div class="chr-task-item" id="profile-{{ profile.id }}">
+  <form
+    hx-put="/profiles/{{ profile.id }}"
+    hx-target="#profile-{{ profile.id }}"
+    hx-swap="outerHTML"
+    style="
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      flex: 1;
+    "
+  >
+    <div class="chr-field" style="flex: 1; min-width: 10rem">
+      <label class="chr-label" for="name-{{ profile.id }}">Name</label>
+      <input
+        class="chr-input"
+        type="text"
+        id="name-{{ profile.id }}"
+        name="name"
+        value="{{ profile.name }}"
+        required
+      />
+    </div>
+    <div class="chr-field" style="flex: 1; min-width: 12rem">
+      <label class="chr-label" for="main_calendar_id-{{ profile.id }}"
+        >Main calendar</label
+      >
+      <select
+        class="chr-select"
+        id="main_calendar_id-{{ profile.id }}"
+        name="main_calendar_id"
+        style="width: 100%"
+        required
+      >
+        {% for calendar in calendars %}
+        <option
+          value="{{ calendar.id }}"
+          {%
+          if
+          profile.main_calendar_id=""
+          ="calendar.id"
+          %}selected{%
+          endif
+          %}
+        >
+          {{ calendar.type }} — {{ calendar.url }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="chr-btn chr-btn-primary" type="submit">Save</button>
+    <button
+      class="chr-btn chr-btn-secondary"
+      type="button"
+      hx-get="/profiles/{{ profile.id }}/row"
+      hx-target="#profile-{{ profile.id }}"
+      hx-swap="outerHTML"
+    >
+      Cancel
+    </button>
+  </form>
+</div>

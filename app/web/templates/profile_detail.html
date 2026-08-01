@@ -2,16 +2,51 @@
 {% block content %}
 <h1>{{ profile.name }}</h1>
 
-<h2>Tasks</h2>
+<div
+  style="
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.875rem;
+  "
+>
+  <h2 style="margin-bottom: 0">Tasks</h2>
+  <div style="display: flex; align-items: center; gap: 0.75rem">
+    <span id="sync-status"></span>
+    <button
+      class="chr-btn chr-btn-secondary"
+      hx-post="/profiles/{{ profile.id }}/sync"
+      hx-target="#sync-status"
+      hx-swap="innerHTML"
+      hx-disabled-elt="this"
+    >
+      Sync now
+    </button>
+  </div>
+</div>
 
 <div class="chr-panel" style="max-height: 50vh; overflow-y: auto">
   <div
+    id="task-list-panel"
     hx-get="/profiles/{{ profile.id }}/tasks"
     hx-trigger="load"
     hx-swap="innerHTML"
     class="chr-panel-body"
   >
     <p>Loading tasks...</p>
+  </div>
+</div>
+
+<h2 style="margin-top: 2rem">Upcoming events</h2>
+<div class="chr-panel" style="max-height: 50vh; overflow-y: auto">
+  <div
+    id="events-panel"
+    hx-get="/profiles/{{ profile.id }}/events"
+    hx-trigger="load"
+    hx-swap="innerHTML"
+    class="chr-panel-body"
+  >
+    <p>Loading events...</p>
   </div>
 </div>
 {% endblock %} {% block sidebar %}
@@ -33,7 +68,7 @@
   <div class="chr-panel-body">
     <form
       hx-post="/profiles/{{ profile.id }}/tasks"
-      hx-target="[hx-get*='/tasks']"
+      hx-target="#task-list-panel"
       hx-swap="innerHTML"
     >
       <div style="display: flex; gap: 1rem; flex-wrap: wrap">

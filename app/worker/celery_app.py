@@ -15,4 +15,4 @@ celery_app.conf.update(
 )
 
 # Automatically discover tasks in modules
-celery_app.autodiscover_tasks(["app.modules.profile.tasks"])
+celery_app.autodiscover_tasks(["api.services.profile"])

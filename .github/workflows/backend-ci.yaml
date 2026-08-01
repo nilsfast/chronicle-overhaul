@@ -3,22 +3,35 @@ on:
   push:
     branches: [main]
     paths:
-      - "services/backend/**"
+      - "app/**"
   pull_request:
     branches: [main]
     paths:
-      - "services/backend/**"
+      - "app/**"
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 defaults:
   run:
     shell: bash
-env:
-  PYTHON_VERSION: "3.12"
+    working-directory: app
 jobs:
+  lint:
+    name: Ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v2
+      - name: Install dependencies
+        # `uv sync` provisions the Python version pinned in .python-version
+        # itself, no separate setup-python step needed.
+        run: uv sync
+      - name: Run Ruff linter
+        run: uv run ruff check .
+
   test:
-    name: Backend Pytest (with Database)
+    name: Pytest (with Database)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -33,22 +46,17 @@ jobs:
         options: >-
           --health-cmd="pg_isready -U admin -d appdb" --health-interval=5s --health-timeout=3s --health-retries=20
     env:
-      ASYNC_DATABASE_URL: postgresql+asyncpg://admin:password@127.0.0.1:5432/appdb
       DATABASE_URL: postgresql://admin:password@127.0.0.1:5432/appdb
+      WORKER_BROKER_URL: ""
+      # Test-only value, unrelated to any real deployment secret.
+      SECRET_KEY: ci-test-secret-key-not-used-in-production
     steps:
       - uses: actions/checkout@v4
       - name: Install uv
         uses: astral-sh/setup-uv@v2
-      - name: Set up Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: "3.11"
       - name: Install dependencies
-        working-directory: services/backend
         run: uv sync
       - name: Run database migrations
-        working-directory: services/backend
         run: uv run alembic upgrade head
       - name: Run tests with pytest
-        working-directory: services/backend
         run: uv run pytest

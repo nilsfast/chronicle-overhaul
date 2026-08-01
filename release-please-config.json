@@ -8,9 +8,11 @@
   "packages": {
     ".": {
       "extra-files": [
-        "services/worker/pyproject.toml",
-        "services/backend/pyproject.toml",
-        "services/frontend/package.json"
+        {
+          "type": "toml",
+          "path": "app/pyproject.toml",
+          "jsonpath": "$.project.version"
+        }
       ]
     }
   }
