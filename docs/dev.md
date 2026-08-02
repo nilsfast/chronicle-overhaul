@@ -19,8 +19,8 @@ docker compose -f compose.yaml up --build -d
 
 This starts `postgres`, `rabbitmq`, `backend` (runs `alembic upgrade head`
 automatically, then serves the JSON API — and applies `chronicle.yaml` if
-mounted, see [Config Loading](#config-loading) below), `worker` (Celery),
-and `beat` (Celery beat, for interval-based syncing).
+mounted, see [Config Loading](#config-loading) below), and `worker`
+(Celery, with beat embedded for interval-based syncing).
 
 The app will be available at: `http://localhost:8000`
 
@@ -33,15 +33,21 @@ docker compose up -d postgres rabbitmq
 
 cd app
 uv sync
-uv run uvicorn main:app --reload
+uv run chronicle-api
 ```
 
 In another terminal, for background sync jobs:
 
 ```bash
 cd app
-uv run celery -A worker.worker worker --loglevel=info
+uv run chronicle-worker
 ```
+
+`chronicle-api` and `chronicle-worker` (`[project.scripts]` in
+`pyproject.toml`) are thin wrappers — equivalent to `uv run uvicorn
+main:app --reload` and `uv run celery -A worker.worker worker -B
+--loglevel=info` respectively. Extra args passed to `chronicle-worker` are
+forwarded to Celery (e.g. `uv run chronicle-worker --loglevel=debug`).
 
 The backend will be available at: `http://localhost:8000`. It serves only
 the JSON API (under `/api`) — Chronicle is a headless, config-driven

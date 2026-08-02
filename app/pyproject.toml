@@ -2,7 +2,6 @@
 name = "app"
 version = "0.1.0"
 description = "Add your description here"
-readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.18.4",
@@ -17,6 +16,18 @@ dependencies = [
     "sqlalchemy>=2.0.49",
     "types-requests>=2.33.0.20260408",
 ]
+
+[project.scripts]
+chronicle-api = "main:main"
+chronicle-worker = "worker.worker:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["api", "worker", "utils"]
+include = ["main.py"]
 
 [dependency-groups]
 dev = [

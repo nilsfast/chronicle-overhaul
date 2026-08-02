@@ -58,30 +58,16 @@ services:
     #   - ./chronicle.yaml:/app/chronicle.yaml:ro
 
   # Same image as `backend` (same codebase/dependencies), started as a
-  # Celery worker instead of the web server.
+  # Celery worker instead of the web server. Runs beat embedded (-B) to
+  # fire `dispatch_due_syncs` (see worker/celery_app.py's beat_schedule)
+  # once a minute for profiles whose sync_interval_minutes is due.
+  # NOTE: embedded beat is a singleton — do not scale this service beyond
+  # one replica, or dispatch_due_syncs will fire once per replica.
   worker:
     image: ghcr.io/chronicle-cal/chronicle-worker:latest
     build:
       context: ./app
-    command: celery -A worker.worker worker --loglevel=info
-    restart: unless-stopped
-    env_file:
-      - .env
-    environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      WORKER_BROKER_URL: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
-
-  # Same image as `backend`/`worker`, started as Celery beat — fires
-  # `dispatch_due_syncs` (see worker/celery_app.py's beat_schedule) once a
-  # minute to trigger any profile whose sync_interval_minutes is due.
-  beat:
-    image: ghcr.io/chronicle-cal/chronicle-worker:latest
-    build:
-      context: ./app
-    command: celery -A worker.worker beat --loglevel=info
+    command: celery -A worker.worker worker -B --loglevel=info
     restart: unless-stopped
     env_file:
       - .env

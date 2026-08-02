@@ -28,3 +28,10 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Chronicle API", lifespan=lifespan)
 
 app.include_router(api_router, prefix="/api")
+
+
+def main() -> None:
+    """`chronicle-api` entry point — dev server with auto-reload."""
+    import uvicorn
+
+    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

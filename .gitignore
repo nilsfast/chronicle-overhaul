@@ -26,6 +26,9 @@ chronicle.yaml
 
 .vscode/
 
+# celery beat's local schedule state (native/dev runs only)
+celerybeat-schedule*
+
 # dependencies
 /node_modules
 /.pnp

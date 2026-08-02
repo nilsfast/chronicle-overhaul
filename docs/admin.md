@@ -41,11 +41,11 @@ docker compose -f compose.yaml up --build -d
 
 - `backend`: Provides the REST API (FastAPI). Chronicle is headless — there
   is no UI. Applies `chronicle.yaml` (if mounted) on startup
-- `worker`: Handles background jobs and synchronization (Celery). Same
-  image as `backend`, started with a different command
-- `beat`: Celery beat scheduler — fires the periodic sync dispatcher once a
-  minute for profiles with `sync_interval_minutes` set. Same image as
-  `backend`/`worker`, started with a different command
+- `worker`: Handles background jobs and synchronization (Celery), with
+  beat embedded (`-B`) to fire the periodic sync dispatcher once a minute
+  for profiles with `sync_interval_minutes` set. Same image as `backend`,
+  started with a different command. Embedded beat is a singleton — don't
+  scale this service beyond one replica
 - `postgres`: PostgreSQL database storing application data
 - `rabbitmq`: Message broker for asynchronous communication
 
