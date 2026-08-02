@@ -21,6 +21,9 @@ radicale-config/
 .env.prod
 .env.dev
 
+# contains calendar credentials, like .env — see chronicle.example.yaml
+chronicle.yaml
+
 .vscode/
 
 # dependencies

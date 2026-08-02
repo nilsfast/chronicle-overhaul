@@ -1,35 +1,6 @@
-from pydantic import BaseModel, EmailStr, Field, ConfigDict, AliasChoices
+from pydantic import BaseModel, Field, ConfigDict, AliasChoices
 
 from datetime import datetime
-
-
-class Token(BaseModel):
-    access_token: str
-    token_type: str
-
-
-class TokenData(BaseModel):
-    email: str | None = None
-
-
-class LoginRequest(BaseModel):
-    email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
-
-
-class User(BaseModel):
-    email: str | None = None
-    full_name: str | None = None
-    disabled: bool | None = None
-
-
-class UserInDB(User):
-    hashed_password: str
-
-
-class RegisterRequest(BaseModel):
-    email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
 
 
 class Calendar(BaseModel):
@@ -52,6 +23,7 @@ class CalendarCreate(BaseModel):
 class CalendarRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str
+    slug: str | None = None
     type: str
     url: str
     username: str | None
@@ -62,7 +34,6 @@ class CalendarProfile(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: str
-    user_id: str
     name: str
     main_calendar_id: str | None
 
@@ -81,13 +52,20 @@ class ProfileCreate(BaseModel):
     main_calendar_id: str = Field(
         ..., validation_alias=AliasChoices("main_calendar_id", "main_calendar")
     )
+    # Minutes between automatic syncs; null (the default) means manual-only
+    # (trigger via POST /profile/{id}/sync).
+    sync_interval_minutes: int | None = Field(None, gt=0)
 
 
 class ProfileReadShort(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str
+    slug: str | None = None
     name: str
     main_calendar_id: str | None
+    sync_interval_minutes: int | None = None
+    next_sync_at: datetime | None = None
+    feed_token: str | None = None
 
 
 class ProfileReadFull(ProfileReadShort):
@@ -124,6 +102,25 @@ class SourceCreate(BaseModel):
     calendar_id: str = Field(
         ..., validation_alias=AliasChoices("calendar_id", "calendar")
     )
+
+
+class TaskSyncConfig(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str | None = None
+    enabled: bool = True
+    target_calendar_id: str | None = None
+    horizon_days: int = 14
+    work_start_hour: int = 9
+    work_end_hour: int = 17
+
+
+class TaskSyncConfigUpdate(BaseModel):
+    enabled: bool | None = None
+    target_calendar_id: str | None = None
+    horizon_days: int | None = Field(None, gt=0)
+    work_start_hour: int | None = Field(None, ge=0, le=23)
+    work_end_hour: int | None = Field(None, ge=0, le=23)
 
 
 class Task(BaseModel):
@@ -165,10 +162,15 @@ class Profile(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: str
+    slug: str | None = None
     name: str
     main_calendar: CalendarRead | None
     calendar_sources: list[Source] = []
     tasks: list[Task] = []
+    task_sync_config: TaskSyncConfig | None = None
+    sync_interval_minutes: int | None = None
+    next_sync_at: datetime | None = None
+    feed_token: str | None = None
 
 
 class TaskEvent(BaseModel):

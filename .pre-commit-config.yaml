@@ -29,9 +29,3 @@ repos:
         language: system
         pass_filenames: false
         stages: [pre-commit]
-      # Prettier: code formatting for frontend (JSX, CSS, HTML)
-
-  - repo: https://github.com/34j/mirrors-prettier
-    rev: "" # Use the sha / tag you want to point at
-    hooks:
-      - id: prettier

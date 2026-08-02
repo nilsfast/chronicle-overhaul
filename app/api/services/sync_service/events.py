@@ -5,6 +5,7 @@ import caldav
 
 from api.schemas.sync_service import NormalizedEvent
 from api.services.sync_service.sources import IcsSource
+from api.services.sync_service.sync_engine import apply_rules
 from api.services.sync_service.targets import CALDAV_TIMEOUT_SECONDS
 
 
@@ -67,7 +68,9 @@ def fetch_profile_events(
 
     Returns (items, errors). Items are dicts of {event, calendar_label, badge}.
     A calendar that fails to fetch (network error, bad credentials, ...) is
-    reported in `errors` rather than failing the whole view.
+    reported in `errors` rather than failing the whole view. Source events
+    (not the main calendar) have their configured ruleset applied, same as
+    a real sync run — `exclude`d events are dropped here too.
     """
     items: list[dict] = []
     errors: list[str] = []
@@ -85,9 +88,12 @@ def fetch_profile_events(
     for source in profile.calendar_sources:
         try:
             for event in fetch_calendar_events(source.calendar, start, end):
+                final_event = apply_rules(event, source.ruleset)
+                if final_event is None:
+                    continue
                 items.append(
                     {
-                        "event": event,
+                        "event": final_event,
                         "calendar_label": source.calendar.type,
                         "badge": "neutral",
                     }

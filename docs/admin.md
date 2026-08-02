@@ -13,28 +13,54 @@ To install chronicle, you need to have Docker (or Podman) installed on your syst
 git clone https://github.com/chronicle-cal/chronicle.git
 ```
 
-2. Create a `.env` file based on `.env.example`.
+2. Create a `.env` file based on `.env.example`, and set `API_KEY` (generate
+   with `openssl rand -hex 32`). Chronicle is single-tenant: this one key
+   authenticates every API request via `Authorization: Bearer <API_KEY>` —
+   there is no per-user login.
 
-3. Launch chronicle using Docker
+3. Create a `chronicle.yaml` from `chronicle.example.yaml` to define
+   calendars/profiles/sources/rules (see [User Guide](user.md)), and
+   uncomment the corresponding `volumes:` line under `backend` in
+   `compose.yaml`. This step is optional — Chronicle runs fine without a
+   config file, purely driven via the API — but the config file is the
+   intended way to set it up.
+
+4. Launch chronicle using Docker
 
 ```bash
 docker compose -f compose.yaml up --build -d
 ```
 
-4. Access the services:
+5. Access the services:
 
-- Chronicle (web UI + API): `http://localhost:8000`
+- Chronicle API: `http://localhost:8000/api`
 - API docs: `http://localhost:8000/docs`
 - RabbitMQ management: `http://localhost:15672` (credentials defined in `.env`)
 
 ## Services
 
-- `backend`: Provides the REST API (FastAPI) and the server-rendered web
-  UI, from the same process — there is no separate frontend service
+- `backend`: Provides the REST API (FastAPI). Chronicle is headless — there
+  is no UI. Applies `chronicle.yaml` (if mounted) on startup
 - `worker`: Handles background jobs and synchronization (Celery). Same
   image as `backend`, started with a different command
+- `beat`: Celery beat scheduler — fires the periodic sync dispatcher once a
+  minute for profiles with `sync_interval_minutes` set. Same image as
+  `backend`/`worker`, started with a different command
 - `postgres`: PostgreSQL database storing application data
 - `rabbitmq`: Message broker for asynchronous communication
+
+## Reloading the config file
+
+Editing `chronicle.yaml` doesn't take effect until it's re-applied:
+
+```bash
+curl -X POST -H "Authorization: Bearer $API_KEY" \
+  http://localhost:8000/api/config/reload
+```
+
+(or restart the `backend` container, which applies it on startup too). An
+invalid config (e.g. a rule referencing an unknown calendar) returns a 400
+with the specific error and applies nothing.
 
 ## Logs
 
@@ -78,7 +104,9 @@ For production use, Chronicle should be deployed behind a reverse proxy (e.g. Ng
 
 Only the `backend` service should be exposed to the outside world. Internal services such as PostgreSQL, RabbitMQ and the worker should not be publicly accessible.
 
-Configuration is managed via the `.env` file and should be adapted for the target environment.
+Configuration is managed via the `.env` file (secrets/infra) and
+`chronicle.yaml` (calendars/profiles/sources/rules) — both should be
+adapted for the target environment.
 
 Make sure that persistent storage is configured for the PostgreSQL database to prevent data loss.
 

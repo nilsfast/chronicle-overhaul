@@ -7,7 +7,9 @@ from uuid import uuid4
 from api.schemas import Task
 from api.services.sync_service.targets import CaldavTarget
 
-HORIZON = datetime.timedelta(weeks=2)
+DEFAULT_HORIZON_DAYS = 14
+DEFAULT_WORK_START_HOUR = 9
+DEFAULT_WORK_END_HOUR = 17
 
 TZ_INFO = datetime.datetime.now().astimezone().tzinfo
 
@@ -46,8 +48,14 @@ def merge_overlapping_events(events):
     return merged_events
 
 
-def update_schedule(target: CaldavTarget, tasks: list[Task]):
-    schedule_start, schedule_end = calc_schedule_start_end(HORIZON)
+def update_schedule(
+    target: CaldavTarget,
+    tasks: list[Task],
+    horizon_days: int = DEFAULT_HORIZON_DAYS,
+    work_day: tuple[int, int] = (DEFAULT_WORK_START_HOUR, DEFAULT_WORK_END_HOUR),
+):
+    horizon = datetime.timedelta(days=horizon_days)
+    schedule_start, schedule_end = calc_schedule_start_end(horizon)
     logging.info(
         f"Calculated schedule start: {schedule_start}, schedule end: {schedule_end}"
     )
@@ -100,7 +108,7 @@ def update_schedule(target: CaldavTarget, tasks: list[Task]):
         if task.not_before:
             task.not_before = datetime_to_schedule_time(task.not_before, schedule_start)
 
-    horizon_duration_in_minutes = 28 * 24 * 60
+    horizon_duration_in_minutes = horizon_days * 24 * 60
 
     logging.info(horizon_duration_in_minutes)
     logging.info(schedule_start.hour * 60 + schedule_start.minute)
@@ -108,7 +116,7 @@ def update_schedule(target: CaldavTarget, tasks: list[Task]):
     solver = SchedulingSolver(
         horizon_duration=horizon_duration_in_minutes,
         schedule_start=schedule_start,
-        work_day=(9, 17),
+        work_day=work_day,
         schedule_offset=schedule_start.hour * 60 + schedule_start.minute,
     )
 

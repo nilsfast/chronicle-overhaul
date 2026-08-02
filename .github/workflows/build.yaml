@@ -19,8 +19,7 @@ jobs:
         include:
           # backend and worker are the same codebase/image (app/Dockerfile),
           # published under two tags and started with different commands
-          # (see compose.yaml). There's no separate frontend service — the
-          # UI is server-rendered by the backend itself.
+          # (see compose.yaml). Chronicle is headless (API only, no UI).
           - image: ghcr.io/chronicle-cal/chronicle-backend
           - image: ghcr.io/chronicle-cal/chronicle-worker
     permissions:

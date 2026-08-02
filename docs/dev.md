@@ -18,7 +18,9 @@ docker compose -f compose.yaml up --build -d
 ```
 
 This starts `postgres`, `rabbitmq`, `backend` (runs `alembic upgrade head`
-automatically, then serves the API + web UI), and `worker` (Celery).
+automatically, then serves the JSON API — and applies `chronicle.yaml` if
+mounted, see [Config Loading](#config-loading) below), `worker` (Celery),
+and `beat` (Celery beat, for interval-based syncing).
 
 The app will be available at: `http://localhost:8000`
 
@@ -41,20 +43,21 @@ cd app
 uv run celery -A worker.worker worker --loglevel=info
 ```
 
-The backend will be available at: `http://localhost:8000`. It serves both
-the JSON API (under `/api`) and the server-rendered htmx frontend (`/`,
-`/login`, `/dashboard`, ...) from the same process — there is no separate
-frontend service to run.
+The backend will be available at: `http://localhost:8000`. It serves only
+the JSON API (under `/api`) — Chronicle is a headless, config-driven
+service with no UI; everything is managed via the API.
 
 ## Environment Configuration
 
 Environment variables are defined in `.env.example` — copy it to `.env` and
-fill in `SECRET_KEY` (generate with `openssl rand -hex 32`). `.env` is
-shared: Postgres/RabbitMQ read their own vars from it via `env_file:` in
-compose.yaml, and the app reads `DATABASE_URL`/`WORKER_BROKER_URL`/
-`SECRET_KEY` from it too (`app/api/core/config.py` locates `.env` by
-walking up from the current directory, so it loads correctly regardless of
-where you run `uvicorn`/`celery`/`alembic` from).
+fill in `API_KEY` (generate with `openssl rand -hex 32`). This is the single
+static key required on every API request (`Authorization: Bearer
+<API_KEY>`) — Chronicle is single-tenant, so there's no per-user login.
+`.env` is shared: Postgres/RabbitMQ read their own vars from it via
+`env_file:` in compose.yaml, and the app reads `DATABASE_URL`/
+`WORKER_BROKER_URL`/`API_KEY` from it too (`app/api/core/config.py` locates
+`.env` by walking up from the current directory, so it loads correctly
+regardless of where you run `uvicorn`/`celery`/`alembic` from).
 
 Note that `DATABASE_URL`/`WORKER_BROKER_URL` in `.env` are host-facing
 (`localhost`/`0.0.0.0`, for the "running natively" path above, connecting
@@ -62,22 +65,35 @@ through Postgres/RabbitMQ's published ports). The `backend` and `worker`
 compose services override those two to the in-network hostnames
 (`postgres`, `rabbitmq`) themselves — see `compose.yaml`.
 
+## Config Loading
+
+Calendars/profiles/sources/rules/task-sync are primarily configured via a
+YAML file (`chronicle.yaml`, path overridable via `CONFIG_PATH`) rather
+than hand-rolled API calls — see `chronicle.example.yaml` and
+[docs/user.md](user.md) for the schema. Relevant code:
+
+- `app/api/services/config_loader/schemas.py` — pydantic models for the
+  file itself (`ConfigFile`, `ConfigCalendar`, `ConfigProfile`, ...)
+- `app/api/services/config_loader/reconciler.py` — `apply_config()`
+  upserts/deletes DB rows to match the file, matched by each row's `slug`
+  column (`Calendar.slug`, `CalendarProfile.slug` — nullable, so
+  API-created rows without a slug are left alone)
+- `app/api/services/config_loader/loader.py` — reads + validates the YAML,
+  wraps errors in `ConfigError`
+- Applied on startup (`app/main.py`'s lifespan) and via
+  `POST /api/config/reload` (`app/api/modules/config/router.py`)
+
 ## Code Quality
 
 Pre-commit hooks are used for:
 
 - linting (ruff)
-- formatting (ruff, prettier for CSS)
+- formatting (ruff)
 - basic checks (trailing whitespace, secret scanning, ...)
 
 Configuration: `./.pre-commit-config.yaml`
 
 CI/CD workflows are located in: `.github/workflows/`
-
-Note: prettier is intentionally scoped to `app/static/**/*.css` only. Its
-default HTML parser doesn't understand Jinja `{% %}` template syntax and
-can silently corrupt attribute-level expressions — don't run
-`prettier --write` against `app/web/templates/`.
 
 ### Testing
 
@@ -131,17 +147,16 @@ The available endpoints can be accessed via the Swagger UI:
 ## File Structure
 
 ```bash
-├── app                   # backend API, worker, and the server-rendered web frontend
+├── app                   # backend API and worker (headless, no UI)
 │   ├── api                 # JSON API (routers, models, schemas, services)
-│   ├── web                  # htmx frontend (routes + Jinja templates)
 │   ├── worker                # Celery app entrypoint
 │   ├── alembic                # database migrations
-│   ├── static                  # CSS/fonts served at /static
 │   ├── Dockerfile
 │   └── pyproject.toml
 ├── docs                   # user, dev and admin docs
 ├── compose.yaml
 ├── .env.example
+├── chronicle.example.yaml  # annotated example of the config file (see docs/user.md)
 └── version.txt
 ```
 

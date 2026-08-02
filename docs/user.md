@@ -1,65 +1,130 @@
-# User
+# User Guide
 
-Chronicle is a web-based calendar app designed for calendar syncing, managing and smart scheduling.
+Chronicle is a headless, config-driven calendar sync service: aggregate
+multiple calendars into one, apply rules while syncing, expose the result
+as a subscribable feed, and schedule tasks into free time.
 
-# Features
+## Features
 
 - Connect multiple calendar sources (CalDAV, iCal)
-- Aggregate events into one main calendar
+- Aggregate events into one main calendar, with configurable rules
+  (rename, exclude, shift time) applied per source
 - Organize calendars using profiles
-- Smart scheduling: create tasks that will be scheduled and synced in your calendar
+- Automatic syncing on an interval, or trigger manually via the API
+- Subscribe to a profile's aggregated calendar as a `.ics` feed
+- Smart scheduling: create tasks that get scheduled into free slots and
+  synced to your calendar
 
-This guide explains how to:
+## Configuring: the config file
 
-- create profiles
-- add calendars and sync them
-- add tasks for smart scheduling
+Calendars, profiles, calendar sources, sync rules, and task-sync settings
+are configured through a YAML file (`chronicle.yaml` by default — see
+`chronicle.example.yaml` at the repo root for a full annotated example).
+This is the primary way to set Chronicle up; the REST API exists mainly
+for day-to-day operations (triggering a sync, managing tasks, fetching
+your feed token) rather than initial setup.
 
-within Chronicle.
+1. Copy `chronicle.example.yaml` to `chronicle.yaml` and edit it.
+2. Mount it into the `backend` container (see the commented `volumes:`
+   line under `backend` in `compose.yaml`) and restart, **or**
+3. Apply it without restarting:
 
-## Usage
+   ```bash
+   curl -X POST -H "Authorization: Bearer $API_KEY" \
+     http://localhost:8000/api/config/reload
+   ```
 
-### Sign in / Sign up
+Every calendar/profile in the file has a `slug` — a stable name you pick.
+Editing an entry and reapplying updates the same row; removing an entry
+deletes it. Rows created via the API directly (no slug) are never touched
+by a config reload, so the two approaches can coexist if needed.
 
-To use Chronicle, you need a user account (email and password). If you already have one just sign in.
+### Example
 
-### Create a calendar profile
+```yaml
+calendars:
+  - slug: work-caldav
+    type: caldav
+    url: https://cal.example.com/dav/work/
+    username: alice
+    password: changeme
 
-A calendar profile is a container for your events and appointments. You can create multiple profiles (e.g. work, personal).
+  - slug: uni-lectures
+    type: ical
+    url: https://timetable.example.edu/feed/wmke25a.ics
 
-Each profile requires a main calendar. This is where all events and scheduled tasks will be stored.
+profiles:
+  - slug: work
+    name: Work
+    main_calendar: work-caldav
+    sync_interval_minutes: 30
+    feed_enabled: true
+    sources:
+      - calendar: uni-lectures
+        ruleset:
+          - enabled: true
+            conditions:
+              - field: summary
+                operator: contains
+                value: "Lecture"
+            actions:
+              - type: set_field
+                field: { name: summary, value: "Uni: Lecture" }
+    task_sync:
+      enabled: true
+      horizon_days: 14
+      work_start_hour: 9
+      work_end_hour: 17
+```
 
-The main calendar must support CalDAV.
+This defines one profile ("Work") whose main calendar is a CalDAV
+calendar, aggregating a university lecture feed into it (renaming
+lecture events as they're synced), syncing automatically every 30
+minutes, with a public `.ics` feed and smart task scheduling enabled.
 
-> Important: Google Calendar and iCloud are currently not supported.
+### Sync rules reference
 
-### Add calendar sources
+Each source's `ruleset` is a list of rules. A rule has `conditions` (all
+must match) and `actions` (run when they do):
 
-You can connect external calendar sources (iCal or CalDAV) to your profile using the **Calendar Sources** feature. This way you can sync your events and appointments into your calendar profile. After adding your calendar sources, use `Sync Now` to push them to your main calendar.
+**Conditions** — `field` is `summary`, `description`, or the computed
+`duration_minutes`; `operator` is `contains` / `equals` / `starts_with` /
+`ends_with` / `regex` for text fields, or `equals` / `gt` / `lt` / `gte` /
+`lte` for `duration_minutes`.
 
-You can get an overview of all added calendars and add additional, new sources in the **Calendars** tab.
+**Actions**:
+- `set_field` — `field: {name: summary|description, value: "..."}`
+- `exclude` — drops the event from the sync entirely (`field: {}`)
+- `shift_time` — offsets the event's start/end by N minutes:
+  `field: {minutes: 15}` (negative to move earlier)
 
-### Smart Scheduling
+## Authentication
 
-You can create tasks in Chronicle which support smart scheduling. This means that you can specify a task with a priority, a deadline and a duration and Chronicle will find free slots in your calendar and create appointments for you. After adding tasks, you need to synchronize them:
+There are no user accounts — Chronicle is single-tenant. Every API
+request (other than the `.ics` feed, which is secured by its own token
+in the URL) needs `Authorization: Bearer <API_KEY>`, where `API_KEY` is
+set by your admin in `.env`.
 
-1. Click `Synchronize Now` to process tasks
-2. Then go to `Manage` → `Sync Now` to push them to your calendar
+## Day-to-day via the API
 
-After creating your profile, it will appear in the navigation bar where you can add tasks for your profile.
-
-Chronicle Events can be smart scheduled. So you can input something like:
-
-- Work out, 3 times a week for one hour
-- Study for the exam, every day for 2 hours, until the 30th of June
-
-With this information Chronicle finds free slots, creates these appointments and syncs these with your connected calendars.
+- **Trigger a sync now**: `POST /api/profile/{id}/sync` (otherwise it
+  runs automatically per `sync_interval_minutes`)
+- **Manage tasks**: `GET/POST/PUT/DELETE /api/task` — tasks aren't part
+  of the config file since they're day-to-day data, not setup
+- **Get your feed URL**: `GET /api/profile/{id}` returns `feed_token`;
+  subscribe to `http://<host>:8000/api/feed/{feed_token}.ics` from any
+  calendar client
+- Full endpoint reference: `http://localhost:8000/docs` (Swagger UI)
 
 ## Common Errors/Mistakes/Tips
 
-- Make sure your main calendar supports CalDAV
-- Always run `Sync Now` after adding tasks
-- Check that your calendar sources are connected correctly
+- The main calendar of a profile must support CalDAV (Chronicle writes
+  synced/scheduled events into it) — CalDAV sources can also be read from
+  as calendar sources
+- `feed_enabled: false` (or removing it) clears the feed token, breaking
+  any previously shared subscribe URL
+- If a config reload returns 400, the error message names the invalid
+  slug reference — nothing is applied until it's fixed
 
 # Questions?
 

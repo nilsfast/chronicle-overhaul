@@ -3,28 +3,22 @@ from sqlalchemy.orm import Session
 
 from api.models import CalendarProfile, Task
 from api.schemas import Task as TaskSchema, TaskCreate, UpdateTask
-from api.core.auth import get_current_active_user
+from api.core.auth import verify_api_key, auth_responses
 from api.db.session import get_db
-from api.core.auth import auth_responses
 
 task_router = APIRouter(
+    dependencies=[Depends(verify_api_key)],
     responses=auth_responses,
 )
 
 
 @task_router.get("", response_model=list[TaskSchema], operation_id="list_tasks")
 async def list_tasks(
-    user=Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
-    """Retrieve all tasks for the current user."""
+    """Retrieve all tasks."""
 
-    tasks = (
-        db.query(Task)
-        .join(Task.profile)
-        .filter(Task.profile.has(user_id=user.id))
-        .all()
-    )
+    tasks = db.query(Task).all()
 
     return tasks
 
@@ -34,19 +28,15 @@ async def list_tasks(
 )
 async def create_task(
     task_data: TaskCreate,
-    user=Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
-    """Create a new task for the current user."""
+    """Create a new task."""
 
     profile = None
     if task_data.profile_id:
         profile = (
             db.query(CalendarProfile)
-            .filter(
-                CalendarProfile.id == task_data.profile_id,
-                CalendarProfile.user_id == user.id,
-            )
+            .filter(CalendarProfile.id == task_data.profile_id)
             .first()
         )
         if not profile:
@@ -72,16 +62,11 @@ async def create_task(
 @task_router.delete("/{task_id}", status_code=204, operation_id="delete_task")
 async def delete_task(
     task_id: str,
-    user=Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
     """Delete a task by ID."""
 
-    task = (
-        db.query(Task)
-        .filter(Task.id == task_id, Task.profile.has(user_id=user.id))
-        .first()
-    )
+    task = db.query(Task).filter(Task.id == task_id).first()
 
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
@@ -93,16 +78,11 @@ async def delete_task(
 @task_router.get("/{task_id}", response_model=TaskSchema, operation_id="get_task")
 async def get_task(
     task_id: str,
-    user=Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
     """Retrieve a task by ID."""
 
-    task = (
-        db.query(Task)
-        .filter(Task.id == task_id, Task.profile.has(user_id=user.id))
-        .first()
-    )
+    task = db.query(Task).filter(Task.id == task_id).first()
 
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
@@ -114,16 +94,11 @@ async def get_task(
 async def update_task(
     task_id: str,
     task_data: UpdateTask,
-    user=Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
     """Update a task by ID."""
 
-    task = (
-        db.query(Task)
-        .filter(Task.id == task_id, Task.profile.has(user_id=user.id))
-        .first()
-    )
+    task = db.query(Task).filter(Task.id == task_id).first()
 
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")

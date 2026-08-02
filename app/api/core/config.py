@@ -7,8 +7,11 @@ class Settings(BaseSettings):
     API_STR: str = "/api"
     WORKER_BROKER_URL: str = ""
     DATABASE_URL: str = ""
-    SECRET_KEY: str
-    ACCESS_TOKEN_ALGORITHM: str = "HS256"
+    API_KEY: str
+    # Primary way to configure calendars/profiles/sources/rules/task-sync —
+    # applied on startup and via POST /api/config/reload. The REST API for
+    # these resources still exists but is the secondary/operational path.
+    CONFIG_PATH: str = "chronicle.yaml"
 
     # `find_dotenv()` walks up from the current working directory to locate
     # `.env`, so settings load correctly no matter where a process (uvicorn,

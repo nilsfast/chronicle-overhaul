@@ -28,8 +28,7 @@ services:
       - "5672:5672"
       - "15672:15672"
 
-  # Serves both the JSON API (/api/*) and the server-rendered htmx frontend
-  # from the same FastAPI app.
+  # Serves the JSON API (/api/*). Chronicle is headless — no UI.
   backend:
     image: ghcr.io/chronicle-cal/chronicle-backend:latest
     build:
@@ -51,6 +50,12 @@ services:
     # The port mapping is only for development and testing purposes.
     ports:
       - "8000:8000"
+    # Mount your config file (see chronicle.example.yaml) once you've
+    # created one — CONFIG_PATH defaults to "chronicle.yaml", resolved
+    # against the container's /app workdir. Applied on startup and via
+    # POST /api/config/reload.
+    # volumes:
+    #   - ./chronicle.yaml:/app/chronicle.yaml:ro
 
   # Same image as `backend` (same codebase/dependencies), started as a
   # Celery worker instead of the web server.
@@ -59,6 +64,24 @@ services:
     build:
       context: ./app
     command: celery -A worker.worker worker --loglevel=info
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      WORKER_BROKER_URL: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  # Same image as `backend`/`worker`, started as Celery beat — fires
+  # `dispatch_due_syncs` (see worker/celery_app.py's beat_schedule) once a
+  # minute to trigger any profile whose sync_interval_minutes is due.
+  beat:
+    image: ghcr.io/chronicle-cal/chronicle-worker:latest
+    build:
+      context: ./app
+    command: celery -A worker.worker beat --loglevel=info
     restart: unless-stopped
     env_file:
       - .env

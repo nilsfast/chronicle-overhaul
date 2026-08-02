@@ -1,14 +1,16 @@
 # Chronicle
 
-Chronicle is a web-based calendar app focused on syncing calendars and smart scheduling.
-It helps you to manage multiple calendars using profiles and scheduling tasks around your events.
+Chronicle is a headless, config-driven calendar sync service focused on syncing calendars and smart scheduling.
+It's configured primarily through a YAML file (see `chronicle.example.yaml`) — the REST API is there for
+day-to-day operations, not initial setup.
 
 ## Features
 
 - Connect multiple calendar sources (CalDAV, iCal)
-- Aggregate events into one main calendar
+- Aggregate events into one main calendar, with configurable per-source sync rules (rename, exclude, shift time)
 - Organize calendars using profiles
-- Smart scheduling: create tasks, that will be scheduled and synced in your calendar
+- Automatic syncing on a configurable interval, plus a public `.ics` subscribe feed per profile
+- Smart scheduling: create tasks that will be scheduled and synced in your calendar
 
 ## Documentation
 

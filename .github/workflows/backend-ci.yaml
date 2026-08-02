@@ -49,7 +49,7 @@ jobs:
       DATABASE_URL: postgresql://admin:password@127.0.0.1:5432/appdb
       WORKER_BROKER_URL: ""
       # Test-only value, unrelated to any real deployment secret.
-      SECRET_KEY: ci-test-secret-key-not-used-in-production
+      API_KEY: ci-test-api-key-not-used-in-production
     steps:
       - uses: actions/checkout@v4
       - name: Install uv

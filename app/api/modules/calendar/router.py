@@ -1,13 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from api.models import User
 from api.models import Calendar
 from api.schemas import CalendarRead, CalendarCreate
-from api.core.auth import get_current_active_user, auth_responses
+from api.core.auth import verify_api_key, auth_responses
 from api.db.session import get_db
 
 calendar_router = APIRouter(
+    dependencies=[Depends(verify_api_key)],
     responses=auth_responses,
 )
 
@@ -16,12 +16,11 @@ calendar_router = APIRouter(
     "", response_model=list[CalendarRead], operation_id="list_calendars"
 )
 async def list_calendars(
-    user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
-    """Retrieve all calendars for the current user."""
+    """Retrieve all calendars."""
 
-    calendars = db.query(Calendar).filter(Calendar.owner_id == user.id).all()
+    calendars = db.query(Calendar).all()
 
     return calendars
 
@@ -31,17 +30,15 @@ async def list_calendars(
 )
 async def create_calendar(
     calendar_data: CalendarCreate,
-    user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
-    """Create a new calendar for the current user."""
+    """Create a new calendar."""
 
     calendar = Calendar(
         type=calendar_data.type,
         url=calendar_data.url,
         username=calendar_data.username,
         password=calendar_data.password,
-        owner_id=user.id,
     )
 
     db.add(calendar)
@@ -56,16 +53,11 @@ async def create_calendar(
 )
 async def delete_calendar(
     calendar_id: str,
-    user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
     """Delete a calendar by ID."""
 
-    calendar = (
-        db.query(Calendar)
-        .filter(Calendar.id == calendar_id, Calendar.owner_id == user.id)
-        .first()
-    )
+    calendar = db.query(Calendar).filter(Calendar.id == calendar_id).first()
 
     if not calendar:
         raise HTTPException(status_code=404, detail="Calendar not found")
@@ -79,16 +71,11 @@ async def delete_calendar(
 )
 async def get_calendar(
     calendar_id: str,
-    user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
     """Retrieve a calendar by ID."""
 
-    calendar = (
-        db.query(Calendar)
-        .filter(Calendar.id == calendar_id, Calendar.owner_id == user.id)
-        .first()
-    )
+    calendar = db.query(Calendar).filter(Calendar.id == calendar_id).first()
 
     if not calendar:
         raise HTTPException(status_code=404, detail="Calendar not found")
@@ -102,16 +89,11 @@ async def get_calendar(
 async def update_calendar(
     calendar_id: str,
     calendar_data: CalendarCreate,
-    user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
     """Update a calendar by ID."""
 
-    calendar = (
-        db.query(Calendar)
-        .filter(Calendar.id == calendar_id, Calendar.owner_id == user.id)
-        .first()
-    )
+    calendar = db.query(Calendar).filter(Calendar.id == calendar_id).first()
 
     if not calendar:
         raise HTTPException(status_code=404, detail="Calendar not found")

@@ -1,16 +1,30 @@
-from fastapi import FastAPI
-from api.core.router import api_router
-from web.router import router as web_router
-from web.auth import router as web_auth_router
-from web.calendars import router as web_calendars_router
-from web.profiles import router as web_profiles_router
-from fastapi.staticfiles import StaticFiles
+import logging
+from contextlib import asynccontextmanager
 
-app = FastAPI(title="Chronicle API")
+from fastapi import FastAPI
+
+from api.core.config import settings
+from api.core.router import api_router
+from api.db.session import SessionLocal
+from api.services.config_loader.loader import apply_config_file
+from api.services.config_loader.reconciler import ConfigError
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    db = SessionLocal()
+    try:
+        apply_config_file(db, settings.CONFIG_PATH)
+    except ConfigError as exc:
+        # Don't crash the whole service over a bad config file — log it and
+        # keep serving whatever state already exists; fix via the file and
+        # POST /api/config/reload (which does surface the error).
+        logging.error(f"Failed to apply {settings.CONFIG_PATH} on startup: {exc}")
+    finally:
+        db.close()
+    yield
+
+
+app = FastAPI(title="Chronicle API", lifespan=lifespan)
 
 app.include_router(api_router, prefix="/api")
-app.include_router(web_router)
-app.include_router(web_auth_router)
-app.include_router(web_calendars_router)
-app.include_router(web_profiles_router)
-app.mount("/static", StaticFiles(directory="static"), name="static")

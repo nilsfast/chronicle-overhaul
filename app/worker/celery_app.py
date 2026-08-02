@@ -12,6 +12,12 @@ celery_app.conf.update(
     result_serializer="json",
     timezone="UTC",
     enable_utc=True,
+    beat_schedule={
+        "dispatch-due-syncs": {
+            "task": "app.tasks.dispatch_due_syncs",
+            "schedule": 60.0,
+        },
+    },
 )
 
 # Automatically discover tasks in modules

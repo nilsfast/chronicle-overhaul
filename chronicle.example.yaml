@@ -1,0 +1,80 @@
+# Chronicle config file — the primary way to configure this service.
+#
+# Copy this to `chronicle.yaml` (the default CONFIG_PATH, see .env.example)
+# and edit it. Chronicle applies it automatically on startup, and you can
+# re-apply it without restarting via:
+#
+#   curl -X POST -H "Authorization: Bearer $API_KEY" http://localhost:8000/api/config/reload
+#
+# Every `slug` below is a stable key you choose — it's how Chronicle
+# recognizes "this is the same calendar/profile as last time" across
+# reloads, so edits update the existing row instead of creating a
+# duplicate. Removing an entry from this file deletes it from the DB on
+# the next apply. Calendars/profiles created via the REST API instead
+# (no slug) are left alone by config reloads either way.
+
+calendars:
+  - slug: work-caldav
+    type: caldav
+    url: https://cal.example.com/dav/work/
+    username: alice
+    password: changeme
+
+  - slug: uni-lectures
+    type: ical
+    url: https://timetable.example.edu/feed/wmke25a.ics
+
+profiles:
+  - slug: work
+    name: Work
+    main_calendar: work-caldav
+
+    # Minutes between automatic syncs. Omit (or set null) for manual-only
+    # syncing via POST /api/profile/{id}/sync.
+    sync_interval_minutes: 30
+
+    # Exposes a public, token-secured .ics subscribe feed for this profile
+    # at GET /api/feed/{feed_token}.ics — fetch the token via
+    # GET /api/profile/{id} once applied.
+    feed_enabled: true
+
+    # External calendars aggregated into this profile's main_calendar.
+    sources:
+      - calendar: uni-lectures
+        ruleset:
+          - enabled: true
+            conditions:
+              - field: summary
+                operator: contains
+                value: "Lecture"
+            actions:
+              - type: set_field
+                field: { name: summary, value: "Uni: Lecture" }
+
+          # `exclude` drops matching events from the sync entirely.
+          - enabled: true
+            conditions:
+              - field: summary
+                operator: contains
+                value: "Cancelled"
+            actions:
+              - type: exclude
+                field: {}
+
+          # `shift_time` offsets an event's start/end by N minutes
+          # (negative to move earlier).
+          - enabled: false
+            conditions: []
+            actions:
+              - type: shift_time
+                field: { minutes: 15 }
+
+    # Smart scheduling: turns tasks (created via the API) into calendar
+    # events in free slots. See docs/user.md.
+    task_sync:
+      enabled: true
+      # Defaults to main_calendar if omitted.
+      target_calendar: work-caldav
+      horizon_days: 14
+      work_start_hour: 9
+      work_end_hour: 17

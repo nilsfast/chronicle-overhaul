@@ -1,7 +1,0 @@
-{% if not tasks %}
-<p class="chr-hint">No tasks found.</p>
-{% else %}
-<div>
-  {% for task in tasks %} {% include "partials/task_item.html" %} {% endfor %}
-</div>
-{% endif %}
