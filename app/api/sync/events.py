@@ -4,7 +4,7 @@ import logging
 import caldav
 
 from api.sync.types import NormalizedEvent
-from api.sync.sources import IcsSource
+from api.sync.sources import IcsSource, LocalSource
 from api.sync.engine import apply_rules
 from api.sync.targets import CALDAV_TIMEOUT_SECONDS
 
@@ -32,11 +32,9 @@ def fetch_calendar_events(
     calendar, start: datetime.datetime, end: datetime.datetime
 ) -> list[NormalizedEvent]:
     """Read normalized events for a calendar config within [start, end)."""
-    if calendar.type == "virtual":
-        # No backing URL — a virtual calendar never contributes events of
-        # its own; it only exists as an identity for the profile (and,
-        # when used as main_calendar, as the feed's nominal owner).
-        return []
+    if calendar.type == "local":
+        events = [norm for norm, _ in LocalSource(calendar.id).fetch()]
+        return [event for event in events if _overlaps(event, start, end)]
 
     if calendar.type == "ical":
         events = [norm for norm, _ in IcsSource(calendar.url).fetch()]
@@ -89,7 +87,8 @@ def fetch_profile_events(
                 )
         except Exception as exc:
             logging.warning(f"Failed to fetch main calendar events: {exc}")
-            errors.append(f"Main calendar ({profile.main_calendar.url})")
+            label = profile.main_calendar.url or profile.main_calendar.id
+            errors.append(f"Main calendar ({label})")
 
     for source in profile.calendar_sources:
         try:
@@ -106,7 +105,7 @@ def fetch_profile_events(
                 )
         except Exception as exc:
             logging.warning(f"Failed to fetch source calendar events: {exc}")
-            errors.append(source.calendar.url)
+            errors.append(source.calendar.url or source.calendar.id)
 
     items.sort(key=lambda item: _as_aware_datetime(item["event"].dtstart))
     return items, errors

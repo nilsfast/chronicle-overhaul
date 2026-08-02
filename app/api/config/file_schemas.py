@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field, model_validator
 
-from api.calendars.schemas import CalendarType, require_url_unless_virtual
+from api.calendars.schemas import CalendarType, require_url_unless_local
 from api.sync.types import Rule
 
 
@@ -13,7 +13,7 @@ class ConfigCalendar(BaseModel):
 
     @model_validator(mode="after")
     def _check_url(self) -> "ConfigCalendar":
-        require_url_unless_virtual(self.type, self.url)
+        require_url_unless_local(self.type, self.url)
         return self
 
 
@@ -28,7 +28,7 @@ class ConfigTaskSync(BaseModel):
     enabled: bool = True
     # References a ConfigCalendar.slug; None means "use the profile's main
     # calendar" (see TaskSyncConfig.target_calendar_id). Either way, the
-    # resolved calendar must be a real (non-virtual) CalDAV calendar.
+    # resolved calendar must be writable ("caldav" or "local").
     target_calendar: str | None = None
     horizon_days: int = Field(14, gt=0)
     work_start_hour: int = Field(9, ge=0, le=23)

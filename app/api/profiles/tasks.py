@@ -6,7 +6,7 @@ from api.calendars.schemas import CalendarRead
 from api.db.session import SessionLocal
 from api.db.models import CalendarProfile as ProfileModel
 from api.sync.engine import SyncEngine
-from api.sync.targets import CaldavTarget
+from api.sync.targets import CaldavTarget, LocalTarget
 from api.profiles.schemas import Profile
 from api.sync.scheduler import (
     DEFAULT_HORIZON_DAYS,
@@ -16,14 +16,16 @@ from api.sync.scheduler import (
 )
 
 
-def _resolve_task_sync_target(profile: Profile) -> CaldavTarget | None:
+def _resolve_task_sync_target(
+    profile: Profile,
+) -> CaldavTarget | LocalTarget | None:
     """The calendar scheduled tasks are written to.
 
     Restricted to the profile's main calendar or one of its calendar
     sources — those are the only calendars serialized onto the `Profile`
     payload handed to this Celery task, so anything else can't be resolved
-    here without an extra DB round-trip. Must resolve to a real (non-virtual)
-    CalDAV calendar — there's nowhere else Chronicle can write events.
+    here without an extra DB round-trip. Must resolve to a writable
+    ("caldav" or "local") calendar — "ical" sources are read-only.
     """
     task_sync = profile.task_sync_config
     target_calendar_id = task_sync.target_calendar_id if task_sync else None
@@ -52,31 +54,24 @@ def _resolve_task_sync_target(profile: Profile) -> CaldavTarget | None:
         )
         return None
 
-    if target_calendar.type != "caldav":
-        logging.error(
-            f"Task-sync target calendar {target_calendar.id} is not a CalDAV "
-            f"calendar (type={target_calendar.type!r})"
+    if target_calendar.type == "caldav":
+        return CaldavTarget(
+            target_calendar.url, target_calendar.username, target_calendar.password
         )
-        return None
+    if target_calendar.type == "local":
+        return LocalTarget(target_calendar.id)
 
-    return CaldavTarget(
-        target_calendar.url, target_calendar.username, target_calendar.password
+    logging.error(
+        f"Task-sync target calendar {target_calendar.id} is not writable "
+        f"(type={target_calendar.type!r}) — must be caldav or local"
     )
+    return None
 
 
 @celery_app.task(name="app.tasks.sync_profile", pydantic=True)
 def sync_profile(profile: Profile):
     try:
-        if (
-            profile.main_calendar is not None
-            and profile.main_calendar.type != "virtual"
-        ):
-            SyncEngine(profile).run()
-        else:
-            logging.info(
-                "Main calendar is virtual — nothing to write, the feed is "
-                "computed on read instead (see GET /api/feed/{token}.ics)"
-            )
+        SyncEngine(profile).run()
 
         task_sync = profile.task_sync_config
         if task_sync is not None and not task_sync.enabled:
@@ -87,7 +82,7 @@ def sync_profile(profile: Profile):
         if target is None:
             return
 
-        logging.info("Starting schedule update")
+        logging.info("Sync completed successfully, starting schedule update")
         update_schedule(
             target,
             profile.tasks,

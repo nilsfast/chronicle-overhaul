@@ -5,7 +5,7 @@ from api.sync.utils import datetime_to_schedule_time
 from icalendar import Event
 from uuid import uuid4
 from api.profiles.schemas import Task
-from api.sync.targets import CaldavTarget
+from api.sync.targets import CaldavTarget, LocalTarget
 
 DEFAULT_HORIZON_DAYS = 14
 DEFAULT_WORK_START_HOUR = 9
@@ -49,7 +49,7 @@ def merge_overlapping_events(events):
 
 
 def update_schedule(
-    target: CaldavTarget,
+    target: CaldavTarget | LocalTarget,
     tasks: list[Task],
     horizon_days: int = DEFAULT_HORIZON_DAYS,
     work_day: tuple[int, int] = (DEFAULT_WORK_START_HOUR, DEFAULT_WORK_END_HOUR),

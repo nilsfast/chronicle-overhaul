@@ -12,6 +12,12 @@ class Settings(BaseSettings):
     # applied on startup and via POST /api/config/reload. The REST API for
     # these resources still exists but is the secondary/operational path.
     CONFIG_PATH: str = "chronicle.yaml"
+    # Where Calendar.type == "local" calendars store their .ics data, one
+    # file per calendar (named by the calendar's id). Must be a shared
+    # volume between the `backend` and `worker` containers — the worker
+    # writes synced/scheduled events, the backend serves them via the
+    # .ics feed (see compose.yaml).
+    LOCAL_CALENDAR_DIR: str = "local_calendars"
 
     # `find_dotenv()` walks up from the current working directory to locate
     # `.env`, so settings load correctly no matter where a process (uvicorn,

@@ -17,6 +17,10 @@ pgadmin-data/
 radicale-data/
 radicale-config/
 
+# Calendar.type == "local" calendars' .ics files (native/dev runs only —
+# in compose it's the local-calendars named volume instead)
+local_calendars/
+
 .env
 .env.prod
 .env.dev

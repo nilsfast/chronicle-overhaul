@@ -2,17 +2,18 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-# "caldav"/"ical" are readable (and, for caldav, writable) sources with a
-# real URL. "virtual" has no backing URL at all — it's a placeholder
-# main_calendar for profiles that are only ever read through the .ics feed
-# and never synced/written to.
-CalendarType = Literal["caldav", "ical", "virtual"]
+# "caldav" and "ical" connect to a real external URL ("caldav" is also
+# writable). "local" has no URL — it's backed by a .ics file Chronicle
+# manages itself (see api/sync/local_store.py), and is both readable and
+# writable, for when you want a real synced/scheduled-into calendar without
+# running an external CalDAV server.
+CalendarType = Literal["caldav", "ical", "local"]
 
 
-def require_url_unless_virtual(type: str, url: str | None) -> None:
-    if type == "virtual":
+def require_url_unless_local(type: str, url: str | None) -> None:
+    if type == "local":
         if url:
-            raise ValueError("virtual calendars cannot have a url")
+            raise ValueError("local calendars cannot have a url")
     elif not url:
         raise ValueError(f"url is required for {type!r} calendars")
 
@@ -25,7 +26,7 @@ class CalendarCreate(BaseModel):
 
     @model_validator(mode="after")
     def _check_url(self) -> "CalendarCreate":
-        require_url_unless_virtual(self.type, self.url)
+        require_url_unless_local(self.type, self.url)
         return self
 
 

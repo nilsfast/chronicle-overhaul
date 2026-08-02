@@ -50,12 +50,19 @@ services:
     # The port mapping is only for development and testing purposes.
     ports:
       - "8000:8000"
-    # Mount your config file (see chronicle.example.yaml) once you've
+    # `local-calendars` is shared with `worker` below — Calendar.type ==
+    # "local" calendars are .ics files under LOCAL_CALENDAR_DIR (default
+    # "local_calendars", resolved against /app); the worker writes synced
+    # /scheduled events into them, this container serves them via the
+    # .ics feed, so both need to see the same files.
+    #
+    # Also mount your config file (see chronicle.example.yaml) once you've
     # created one — CONFIG_PATH defaults to "chronicle.yaml", resolved
     # against the container's /app workdir. Applied on startup and via
     # POST /api/config/reload.
-    # volumes:
-    #   - ./chronicle.yaml:/app/chronicle.yaml:ro
+    volumes:
+      - local-calendars:/app/local_calendars
+      # - ./chronicle.yaml:/app/chronicle.yaml:ro
 
   # Same image as `backend` (same codebase/dependencies), started as a
   # Celery worker instead of the web server. Runs beat embedded (-B) to
@@ -77,6 +84,9 @@ services:
     depends_on:
       rabbitmq:
         condition: service_healthy
+    volumes:
+      - local-calendars:/app/local_calendars
 
 volumes:
   postgres-data:
+  local-calendars:

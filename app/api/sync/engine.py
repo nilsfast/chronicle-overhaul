@@ -5,8 +5,8 @@ import re
 
 from icalendar import vDatetime
 
-from api.sync.sources import IcsSource, BaseSource
-from api.sync.targets import CaldavTarget
+from api.sync.sources import IcsSource, LocalSource, BaseSource
+from api.sync.targets import CaldavTarget, LocalTarget
 from api.sync.types import Action, Condition, NormalizedEvent, Rule
 from api.profiles.schemas import Profile, Source
 
@@ -89,6 +89,7 @@ def apply_actions(
     for action in actions:
         match action.type:
             case "set_field":
+                print("Running set event action")
                 field_name = action.field.get("name")
                 if field_name not in RULE_EDITABLE_FIELDS:
                     logging.warning(
@@ -96,6 +97,14 @@ def apply_actions(
                     )
                     continue
                 setattr(event, field_name, action.field["value"])
+            case "redact":
+                field_name = action.field.get("name")
+                if field_name not in RULE_EDITABLE_FIELDS:
+                    logging.warning(
+                        f"Ignoring rule action on unsupported field: {field_name}"
+                    )
+                    continue
+                setattr(event, field_name, "Busy")
             case "shift_time":
                 minutes = action.field.get("minutes")
                 if not isinstance(minutes, (int, float)):
@@ -147,31 +156,43 @@ class SyncEngine:
         assert config.main_calendar is not None, (
             "Main calendar configuration is required"
         )
-        assert config.main_calendar.type != "virtual", (
-            "SyncEngine writes into main_calendar, so it can't be virtual — "
-            "callers should skip SyncEngine entirely for virtual profiles "
-            "(see api.profiles.tasks.sync_profile)"
-        )
         logging.info(
-            f"Initializing SyncEngine for destination: {config.main_calendar.url}"
+            f"Initializing SyncEngine for destination: "
+            f"{config.main_calendar.url or config.main_calendar.id}"
         )
         self.sources: list[tuple[BaseSource, Source]] = []
         for source in config.calendar_sources:
             if source.calendar.type == "ical":
                 assert source.calendar.url is not None, (
-                    "non-virtual calendars always have a url (enforced at "
-                    "the Calendar/ConfigCalendar validation layer)"
+                    "non-local calendars always have a url (enforced at the "
+                    "Calendar/ConfigCalendar validation layer)"
                 )
                 self.sources.append((IcsSource(source.calendar.url), source))
                 logging.info(f"Added ICS source: {source.calendar.url}")
+            elif source.calendar.type == "local":
+                self.sources.append((LocalSource(source.calendar.id), source))
+                logging.info(f"Added local source: {source.calendar.id}")
             else:
                 logging.error(f"Unsupported source type: {source.calendar.type}")
                 raise ValueError(f"Unsupported source type: {source.calendar.type}")
-        self.target = CaldavTarget(
-            config.main_calendar.url,
-            config.main_calendar.username,
-            config.main_calendar.password,
-        )
+
+        self.target: CaldavTarget | LocalTarget
+        if config.main_calendar.type == "caldav":
+            assert config.main_calendar.url is not None, (
+                "non-local calendars always have a url (enforced at the "
+                "Calendar/ConfigCalendar validation layer)"
+            )
+            self.target = CaldavTarget(
+                config.main_calendar.url,
+                config.main_calendar.username,
+                config.main_calendar.password,
+            )
+        elif config.main_calendar.type == "local":
+            self.target = LocalTarget(config.main_calendar.id)
+        else:
+            raise ValueError(
+                f"Unsupported main_calendar type: {config.main_calendar.type}"
+            )
 
     def run(self):
         logging.info("Starting sync run...")
@@ -179,7 +200,10 @@ class SyncEngine:
         all_source_uids: set[str] = set()
 
         for source, source_config in self.sources:
-            logging.info(f"Processing source: {source_config.calendar.url}")
+            logging.info(
+                f"Processing source: "
+                f"{source_config.calendar.url or source_config.calendar.id}"
+            )
             source_events = source.fetch()
 
             for norm_event, source_event in source_events:

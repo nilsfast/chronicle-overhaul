@@ -24,12 +24,13 @@ calendars:
     type: ical
     url: https://timetable.example.edu/feed/wmke25a.ics
 
-  # No `url`/`username`/`password` — a virtual calendar has nothing to
-  # connect to. Use it as a profile's main_calendar when you don't have
-  # (or don't want) a real CalDAV server to write synced events into, and
-  # just want to read the merged result via the .ics feed below.
+  # No `url`/`username`/`password` — a local calendar isn't a connection
+  # to anything, it's a .ics file Chronicle manages itself on disk. Use it
+  # as a profile's main_calendar (or task_sync target_calendar) when you
+  # don't have — or don't want to run — an external CalDAV server. It's
+  # fully readable and writable, same as caldav, just local.
   - slug: uni-only
-    type: virtual
+    type: local
 
 profiles:
   - slug: work
@@ -78,23 +79,29 @@ profiles:
                 field: { minutes: 15 }
 
     # Smart scheduling: turns tasks (created via the API) into calendar
-    # events in free slots. See docs/user.md. Requires a real (non-virtual)
-    # CalDAV target_calendar — there's nowhere to write scheduled events
-    # otherwise, so this can't be enabled on a profile whose main_calendar
-    # is virtual unless target_calendar points at another CalDAV calendar.
+    # events in free slots. See docs/user.md. Needs a writable
+    # target_calendar (caldav or local); defaults to main_calendar if
+    # omitted.
     task_sync:
       enabled: true
-      # Defaults to main_calendar if omitted.
       target_calendar: work-caldav
       horizon_days: 14
       work_start_hour: 9
       work_end_hour: 17
 
-  # A read-only profile: just merges `uni-lectures` and exposes it as a
-  # feed, no CalDAV write target and no task scheduling (omit task_sync).
+  # A profile with a local main calendar: no external CalDAV server
+  # involved at all. `uni-lectures` is synced into a Chronicle-managed
+  # .ics file on disk instead of a remote calendar, and task_sync (below)
+  # schedules straight into that same file since target_calendar is
+  # omitted (defaults to main_calendar).
   - slug: uni
     name: University
     main_calendar: uni-only
     feed_token: "uni_3d5f7a9c1e2b4068a3c5e7f9b1d3a5c7"
     sources:
       - calendar: uni-lectures
+    task_sync:
+      enabled: true
+      horizon_days: 7
+      work_start_hour: 9
+      work_end_hour: 21

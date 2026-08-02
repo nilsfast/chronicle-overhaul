@@ -12,11 +12,11 @@ as a subscribable feed, and schedule tasks into free time.
 - Organize calendars using profiles
 - Automatic syncing on an interval, or trigger manually via the API
 - Subscribe to a profile's aggregated calendar as a `.ics` feed — the main
-  calendar can be a real CalDAV server, or a `virtual` placeholder if you
-  just want the feed and don't need write access anywhere
+  calendar can be a real CalDAV server, or a `local` calendar (a `.ics`
+  file Chronicle manages itself) if you don't want to run one
 - Smart scheduling: create tasks that get scheduled into free slots and
-  synced to your calendar (requires a real CalDAV calendar somewhere to
-  write into)
+  synced to your calendar — into a real CalDAV server or a `local`
+  calendar, either way
 
 ## Configuring: the config file
 
@@ -85,17 +85,20 @@ calendar, aggregating a university lecture feed into it (renaming
 lecture events as they're synced), syncing automatically every 30
 minutes, with a public `.ics` feed and smart task scheduling enabled.
 
-### Virtual calendars (feed-only profiles)
+### Local calendars (no external CalDAV server needed)
 
-A calendar with `type: virtual` has no `url`/`username`/`password` — it's
-a placeholder, not a real connection. Use it as a profile's
-`main_calendar` when you don't have (or don't want) a CalDAV server to
-write synced events into, and only care about reading the merged result:
+A calendar with `type: local` has no `url`/`username`/`password` — instead
+of connecting anywhere, it's a `.ics` file Chronicle reads and writes
+itself (one file per calendar, under `LOCAL_CALENDAR_DIR`, default
+`local_calendars/`). It's fully readable *and* writable, same as `caldav`,
+just without needing a CalDAV server: use it as a profile's
+`main_calendar` (sources get synced into the local file) and/or as a
+`task_sync.target_calendar` (scheduled task events get written into it):
 
 ```yaml
 calendars:
   - slug: uni-only
-    type: virtual
+    type: local
 
 profiles:
   - slug: uni
@@ -104,13 +107,24 @@ profiles:
     feed_token: "uni_3d5f7a9c1e2b4068a3c5e7f9b1d3a5c7"
     sources:
       - calendar: uni-lectures
+    task_sync:
+      enabled: true
+      # Omitted target_calendar defaults to main_calendar (uni-only).
+      horizon_days: 7
+      work_start_hour: 9
+      work_end_hour: 21
 ```
 
-Nothing is ever written to a virtual calendar — `POST /api/profile/{id}/sync`
-becomes a no-op for it, and it can't be a `task_sync.target_calendar`
-(there'd be nowhere to write the scheduled events). The `.ics` feed still
-works exactly the same, computed on the fly from the profile's sources
-each time it's requested.
+`POST /api/profile/{id}/sync` and the scheduled `sync_interval_minutes`
+runs write into the local file exactly like they would a CalDAV server;
+the `.ics` feed then serves that same file. A local calendar can also be
+used as a `sources` entry on another profile, aggregating its output
+elsewhere.
+
+If you run `backend` and `worker` as separate containers (the default in
+`compose.yaml`), `LOCAL_CALENDAR_DIR` must point at a volume shared
+between them — the worker writes, the backend serves the feed from the
+same files.
 
 ### Sync rules reference
 
@@ -149,14 +163,14 @@ set by your admin in `.env`.
 
 ## Common Errors/Mistakes/Tips
 
-- A profile's main calendar can be `caldav` (writable), `ical`
-  (read-only), or `virtual` (no connection at all — feed-only, see
-  above). Calendar *sources* can additionally only be `ical` today.
-- `task_sync` needs a real `caldav` calendar to write scheduled events
-  into — either the main calendar itself, or an explicit
+- A calendar's `type` is `caldav` (external, writable), `ical` (external,
+  read-only), or `local` (Chronicle-managed `.ics` file, writable — see
+  above). Calendar *sources* can be `ical` or `local`; `caldav` sources
+  aren't synced from today (only used as a main/target calendar).
+- `task_sync` needs a writable calendar (`caldav` or `local`) to write
+  scheduled events into — either the main calendar itself, or an explicit
   `target_calendar`. A config reload rejects `task_sync` on a profile
-  whose resolved target isn't `caldav` (e.g. main calendar is `virtual`
-  and no `target_calendar` override is set).
+  whose resolved target is `ical` (read-only).
 - Removing `feed_token` (or setting it to `null`) disables the feed,
   breaking any previously shared subscribe URL; changing its value
   rotates it the same way.

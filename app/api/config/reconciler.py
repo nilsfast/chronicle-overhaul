@@ -87,12 +87,12 @@ def _reconcile_task_sync(
             )
         target_calendar = target
 
-    if target_calendar.type != "caldav":
+    if target_calendar.type not in ("caldav", "local"):
         raise ConfigError(
             f"Profile {cfg.slug!r} task_sync target calendar "
-            f"{target_calendar.slug!r} must be a caldav calendar (got "
-            f"{target_calendar.type!r}) — Chronicle writes scheduled task "
-            "events into it"
+            f"{target_calendar.slug!r} must be writable (caldav or local, "
+            f"got {target_calendar.type!r}) — Chronicle writes scheduled "
+            "task events into it"
         )
 
     task_sync = profile.task_sync_config

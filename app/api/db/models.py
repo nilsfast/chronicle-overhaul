@@ -48,11 +48,11 @@ class Calendar(BaseModel):
     # via the API (config-file reconciliation only touches rows that have
     # a slug, so the two management modes coexist).
     slug: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
-    # "caldav" or "ical" (readable/writable sources) or "virtual" (no
-    # backing URL — a placeholder main_calendar for profiles that are only
-    # ever read through the .ics feed, never written to).
+    # "caldav" or "ical" (external, URL-backed) or "local" (no URL — backed
+    # by a .ics file Chronicle manages itself, see api/sync/local_store.py).
+    # "caldav" and "local" are both writable/schedulable; "ical" is read-only.
     type: Mapped[str] = mapped_column(String(64), nullable=False)
-    # Null only for "virtual" calendars.
+    # Null only for "local" calendars.
     url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     username: Mapped[str | None] = mapped_column(String(255), nullable=True)
     password: Mapped[str | None] = mapped_column(String(255), nullable=True)

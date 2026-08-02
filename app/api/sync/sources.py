@@ -3,6 +3,7 @@ import abc
 import icalendar
 import requests
 
+from api.sync import local_store
 from api.sync.types import NormalizedEvent
 
 FETCH_TIMEOUT_SECONDS = 30
@@ -37,4 +38,29 @@ class IcsSource(BaseSource):
             )
             events.append((norm, component))
         logging.info(f"Fetched {len(events)} events from ICS source")
+        return events
+
+
+class LocalSource(BaseSource):
+    """Reads from a Calendar.type == "local" calendar's own .ics file — see
+    api/sync/local_store.py. Lets a local calendar (also usable as a
+    writable main_calendar) be aggregated as a source by another profile."""
+
+    def __init__(self, calendar_id: str):
+        self.calendar_id = calendar_id
+
+    def fetch(self) -> list[tuple[NormalizedEvent, icalendar.Event]]:
+        events = []
+        for component in local_store.read_events(self.calendar_id):
+            norm = NormalizedEvent(
+                uid=str(component.get("UID")),
+                summary=str(component.get("SUMMARY", "")),
+                description=str(component.get("DESCRIPTION", "")),
+                dtstart=component.decoded("DTSTART"),
+                dtend=component.decoded("DTEND"),
+            )
+            events.append((norm, component))
+        logging.info(
+            f"Fetched {len(events)} events from local calendar {self.calendar_id}"
+        )
         return events
