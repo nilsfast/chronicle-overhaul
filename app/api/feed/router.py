@@ -6,8 +6,8 @@ from icalendar import Calendar as IcsCalendar, Event as IcsEvent
 from sqlalchemy.orm import Session, joinedload
 
 from api.db.session import get_db
-from api.models import CalendarProfile as ProfileModel
-from api.services.sync_service.events import fetch_profile_events
+from api.db.models import CalendarProfile as ProfileModel
+from api.sync.events import fetch_profile_events
 
 # No `verify_api_key` dependency on this router: the feed token in the URL
 # path *is* the credential, same as any calendar-app "subscribe" link — the

@@ -4,8 +4,8 @@ from sqlalchemy.orm import Session
 from api.core.auth import verify_api_key, auth_responses
 from api.core.config import settings
 from api.db.session import get_db
-from api.services.config_loader.loader import apply_config_file
-from api.services.config_loader.reconciler import ConfigError
+from api.config.loader import apply_config_file
+from api.config.reconciler import ConfigError
 
 config_router = APIRouter(
     dependencies=[Depends(verify_api_key)],

@@ -2,49 +2,13 @@ from pydantic import BaseModel, Field, ConfigDict, AliasChoices
 
 from datetime import datetime
 
+from api.calendars.schemas import CalendarRead
+from api.sync.types import Rule
 
-class Calendar(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: str
-    type: str
-    url: str
-    username: str | None
-    password: str | None
-
-
-class CalendarCreate(BaseModel):
-    type: str = Field(...)
-    url: str = Field(...)
-    username: str | None = Field(None)
-    password: str | None = Field(None)
-
-
-class CalendarRead(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    id: str
-    slug: str | None = None
-    type: str
-    url: str
-    username: str | None
-    password: str | None
-
-
-class CalendarProfile(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: str
-    name: str
-    main_calendar_id: str | None
-
-
-class CalendarProfileCreate(BaseModel):
-    name: str = Field(...)
-    main_calendar: CalendarCreate = Field(...)
-
-
-class CalendarProfileUpdate(BaseModel):
-    name: str | None = Field(None)
+# Task lives here rather than in api.tasks.schemas: Task and Profile embed
+# each other (Task.profile, Profile.tasks), so splitting them across
+# packages would just create a circular import between the two schema
+# modules. api.tasks.router imports Task/TaskCreate/UpdateTask from here.
 
 
 class ProfileCreate(BaseModel):
@@ -70,23 +34,6 @@ class ProfileReadShort(BaseModel):
 
 class ProfileReadFull(ProfileReadShort):
     main_calendar: CalendarRead | None
-
-
-class Action(BaseModel):
-    type: str
-    field: dict
-
-
-class Condition(BaseModel):
-    field: str
-    operator: str
-    value: str
-
-
-class Rule(BaseModel):
-    enabled: bool
-    conditions: list[Condition]
-    actions: list[Action]
 
 
 class Source(BaseModel):

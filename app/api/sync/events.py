@@ -3,10 +3,10 @@ import logging
 
 import caldav
 
-from api.schemas.sync_service import NormalizedEvent
-from api.services.sync_service.sources import IcsSource
-from api.services.sync_service.sync_engine import apply_rules
-from api.services.sync_service.targets import CALDAV_TIMEOUT_SECONDS
+from api.sync.types import NormalizedEvent
+from api.sync.sources import IcsSource
+from api.sync.engine import apply_rules
+from api.sync.targets import CALDAV_TIMEOUT_SECONDS
 
 
 def _as_aware_datetime(value: datetime.date | datetime.datetime) -> datetime.datetime:
@@ -32,6 +32,12 @@ def fetch_calendar_events(
     calendar, start: datetime.datetime, end: datetime.datetime
 ) -> list[NormalizedEvent]:
     """Read normalized events for a calendar config within [start, end)."""
+    if calendar.type == "virtual":
+        # No backing URL — a virtual calendar never contributes events of
+        # its own; it only exists as an identity for the profile (and,
+        # when used as main_calendar, as the feed's nominal owner).
+        return []
+
     if calendar.type == "ical":
         events = [norm for norm, _ in IcsSource(calendar.url).fetch()]
         return [event for event in events if _overlaps(event, start, end)]

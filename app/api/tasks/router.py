@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from api.models import CalendarProfile, Task
-from api.schemas import Task as TaskSchema, TaskCreate, UpdateTask
+from api.db.models import CalendarProfile, Task
+from api.profiles.schemas import Task as TaskSchema, TaskCreate, UpdateTask
 from api.core.auth import verify_api_key, auth_responses
 from api.db.session import get_db
 

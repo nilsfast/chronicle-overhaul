@@ -6,8 +6,8 @@ from fastapi import FastAPI
 from api.core.config import settings
 from api.core.router import api_router
 from api.db.session import SessionLocal
-from api.services.config_loader.loader import apply_config_file
-from api.services.config_loader.reconciler import ConfigError
+from api.config.loader import apply_config_file
+from api.config.reconciler import ConfigError
 
 
 @asynccontextmanager

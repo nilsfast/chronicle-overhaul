@@ -1,16 +1,16 @@
 import logging
-import secrets
 from datetime import datetime, timezone
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from api.models import (
+from api.db.models import (
     Calendar,
     CalendarProfile,
     CalendarSource,
     TaskSyncConfig,
 )
-from api.services.config_loader.schemas import ConfigFile, ConfigCalendar, ConfigProfile
+from api.config.file_schemas import ConfigFile, ConfigCalendar, ConfigProfile
 
 
 class ConfigError(ValueError):
@@ -77,7 +77,7 @@ def _reconcile_task_sync(
             db.delete(profile.task_sync_config)
         return
 
-    target_calendar_id = main_calendar.id
+    target_calendar = main_calendar
     if cfg.task_sync.target_calendar is not None:
         target = calendars_by_slug.get(cfg.task_sync.target_calendar)
         if target is None:
@@ -85,7 +85,15 @@ def _reconcile_task_sync(
                 f"Profile {cfg.slug!r} task_sync references unknown calendar "
                 f"slug {cfg.task_sync.target_calendar!r}"
             )
-        target_calendar_id = target.id
+        target_calendar = target
+
+    if target_calendar.type != "caldav":
+        raise ConfigError(
+            f"Profile {cfg.slug!r} task_sync target calendar "
+            f"{target_calendar.slug!r} must be a caldav calendar (got "
+            f"{target_calendar.type!r}) — Chronicle writes scheduled task "
+            "events into it"
+        )
 
     task_sync = profile.task_sync_config
     if task_sync is None:
@@ -93,7 +101,7 @@ def _reconcile_task_sync(
         db.add(task_sync)
 
     task_sync.enabled = cfg.task_sync.enabled
-    task_sync.target_calendar_id = target_calendar_id
+    task_sync.target_calendar_id = target_calendar.id
     task_sync.horizon_days = cfg.task_sync.horizon_days
     task_sync.work_start_hour = cfg.task_sync.work_start_hour
     task_sync.work_end_hour = cfg.task_sync.work_end_hour
@@ -129,10 +137,11 @@ def _upsert_profile(
         if profile.next_sync_at is None:
             profile.next_sync_at = datetime.now(timezone.utc)
 
-    if cfg.feed_enabled and not profile.feed_token:
-        profile.feed_token = secrets.token_urlsafe(32)
-    elif not cfg.feed_enabled:
-        profile.feed_token = None
+    # The config file is the source of truth for the token: setting/changing
+    # it here rotates the feed URL, clearing it disables the feed — same
+    # effect as POST /api/profile/{id}/feed/rotate or DELETE, just declared
+    # upfront instead of round-tripping through the API to learn it.
+    profile.feed_token = cfg.feed_token
 
     _reconcile_sources(db, profile, cfg, calendars_by_slug)
     _reconcile_task_sync(db, profile, cfg, main_calendar, calendars_by_slug)
@@ -149,6 +158,18 @@ def apply_config(db: Session, config: ConfigFile) -> None:
     any invalid reference; never partially applies a bad config.
     """
     try:
+        seen_feed_tokens: dict[str, str] = {}
+        for profile_cfg in config.profiles:
+            if profile_cfg.feed_token is None:
+                continue
+            clashing_slug = seen_feed_tokens.get(profile_cfg.feed_token)
+            if clashing_slug is not None:
+                raise ConfigError(
+                    f"feed_token is reused by profiles {clashing_slug!r} and "
+                    f"{profile_cfg.slug!r} — each profile needs its own token"
+                )
+            seen_feed_tokens[profile_cfg.feed_token] = profile_cfg.slug
+
         calendars_by_slug: dict[str, Calendar] = {}
         for cal_cfg in config.calendars:
             calendars_by_slug[cal_cfg.slug] = _upsert_calendar(db, cal_cfg)
@@ -174,6 +195,13 @@ def apply_config(db: Session, config: ConfigFile) -> None:
                 db.delete(calendar)
 
         db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        # Most likely a feed_token colliding with a profile created via the
+        # API (not caught by the check above, which only looks within this
+        # config file) — surface it the same way as a bad slug reference
+        # rather than a raw 500.
+        raise ConfigError(f"Config could not be applied: {exc.orig}") from exc
     except Exception:
         db.rollback()
         raise

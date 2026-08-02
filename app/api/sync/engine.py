@@ -5,12 +5,10 @@ import re
 
 from icalendar import vDatetime
 
-from api.services.sync_service.sources import IcsSource, BaseSource
-from api.services.sync_service.targets import CaldavTarget
-from api.schemas.sync_service import NormalizedEvent
-
-
-from api.schemas import Profile, Source, Condition, Action, Rule
+from api.sync.sources import IcsSource, BaseSource
+from api.sync.targets import CaldavTarget
+from api.sync.types import Action, Condition, NormalizedEvent, Rule
+from api.profiles.schemas import Profile, Source
 
 # Rules are user-configured (via JSON ruleset), so field names must be
 # allow-listed rather than passed straight into getattr/setattr. Only the
@@ -149,12 +147,21 @@ class SyncEngine:
         assert config.main_calendar is not None, (
             "Main calendar configuration is required"
         )
+        assert config.main_calendar.type != "virtual", (
+            "SyncEngine writes into main_calendar, so it can't be virtual — "
+            "callers should skip SyncEngine entirely for virtual profiles "
+            "(see api.profiles.tasks.sync_profile)"
+        )
         logging.info(
             f"Initializing SyncEngine for destination: {config.main_calendar.url}"
         )
         self.sources: list[tuple[BaseSource, Source]] = []
         for source in config.calendar_sources:
             if source.calendar.type == "ical":
+                assert source.calendar.url is not None, (
+                    "non-virtual calendars always have a url (enforced at "
+                    "the Calendar/ConfigCalendar validation layer)"
+                )
                 self.sources.append((IcsSource(source.calendar.url), source))
                 logging.info(f"Added ICS source: {source.calendar.url}")
             else:

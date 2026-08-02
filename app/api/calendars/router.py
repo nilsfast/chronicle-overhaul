@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from api.models import Calendar
-from api.schemas import CalendarRead, CalendarCreate
+from api.db.models import Calendar
+from api.calendars.schemas import CalendarRead, CalendarCreate
 from api.core.auth import verify_api_key, auth_responses
 from api.db.session import get_db
 

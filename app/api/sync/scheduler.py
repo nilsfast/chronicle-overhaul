@@ -1,11 +1,11 @@
 import datetime
 import logging
-from api.services.sync_service.schedule_solver import SchedulingSolver
-from api.services.sync_service.utils import datetime_to_schedule_time
+from api.sync.schedule_solver import SchedulingSolver
+from api.sync.utils import datetime_to_schedule_time
 from icalendar import Event
 from uuid import uuid4
-from api.schemas import Task
-from api.services.sync_service.targets import CaldavTarget
+from api.profiles.schemas import Task
+from api.sync.targets import CaldavTarget
 
 DEFAULT_HORIZON_DAYS = 14
 DEFAULT_WORK_START_HOUR = 9

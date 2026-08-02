@@ -4,21 +4,21 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 
-from api.services.profile.tasks import sync_profile
-from api.services.sync_service.scheduler import (
+from api.profiles.tasks import sync_profile
+from api.sync.scheduler import (
     DEFAULT_HORIZON_DAYS,
     DEFAULT_WORK_END_HOUR,
     DEFAULT_WORK_START_HOUR,
 )
 from api.core.auth import verify_api_key, auth_responses
 from api.db.session import get_db
-from api.models import (
+from api.db.models import (
     CalendarProfile as ProfileModel,
     CalendarSource,
     Calendar,
     TaskSyncConfig as TaskSyncConfigModel,
 )
-from api.schemas import (
+from api.profiles.schemas import (
     ProfileCreate,
     Source,
     ProfileReadShort,

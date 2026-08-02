@@ -2,12 +2,13 @@ import datetime
 import logging
 
 from worker.celery_app import celery_app
+from api.calendars.schemas import CalendarRead
 from api.db.session import SessionLocal
-from api.models import CalendarProfile as ProfileModel
-from api.services.sync_service.sync_engine import SyncEngine
-from api.services.sync_service.targets import CaldavTarget
-from api.schemas import Profile
-from api.services.sync_service.scheduler import (
+from api.db.models import CalendarProfile as ProfileModel
+from api.sync.engine import SyncEngine
+from api.sync.targets import CaldavTarget
+from api.profiles.schemas import Profile
+from api.sync.scheduler import (
     DEFAULT_HORIZON_DAYS,
     DEFAULT_WORK_END_HOUR,
     DEFAULT_WORK_START_HOUR,
@@ -15,59 +16,78 @@ from api.services.sync_service.scheduler import (
 )
 
 
-def _resolve_task_sync_target(
-    profile: Profile, engine: SyncEngine
-) -> CaldavTarget | None:
+def _resolve_task_sync_target(profile: Profile) -> CaldavTarget | None:
     """The calendar scheduled tasks are written to.
 
     Restricted to the profile's main calendar or one of its calendar
     sources — those are the only calendars serialized onto the `Profile`
     payload handed to this Celery task, so anything else can't be resolved
-    here without an extra DB round-trip.
+    here without an extra DB round-trip. Must resolve to a real (non-virtual)
+    CalDAV calendar — there's nowhere else Chronicle can write events.
     """
     task_sync = profile.task_sync_config
     target_calendar_id = task_sync.target_calendar_id if task_sync else None
 
-    if target_calendar_id is None or (
+    target_calendar: CalendarRead | None
+    if target_calendar_id is None:
+        target_calendar = profile.main_calendar
+    elif (
         profile.main_calendar is not None
         and target_calendar_id == profile.main_calendar.id
     ):
-        return engine.target
-
-    for source in profile.calendar_sources:
-        if source.calendar.id != target_calendar_id:
-            continue
-        if source.calendar.type != "caldav":
-            logging.error(
-                f"Task-sync target calendar {target_calendar_id} is not a CalDAV calendar"
-            )
-            return None
-        return CaldavTarget(
-            source.calendar.url, source.calendar.username, source.calendar.password
+        target_calendar = profile.main_calendar
+    else:
+        target_calendar = next(
+            (
+                source.calendar
+                for source in profile.calendar_sources
+                if source.calendar.id == target_calendar_id
+            ),
+            None,
         )
 
-    logging.error(
-        f"Task-sync target calendar {target_calendar_id} not found on profile"
+    if target_calendar is None:
+        logging.error(
+            f"Task-sync target calendar {target_calendar_id} not found on profile"
+        )
+        return None
+
+    if target_calendar.type != "caldav":
+        logging.error(
+            f"Task-sync target calendar {target_calendar.id} is not a CalDAV "
+            f"calendar (type={target_calendar.type!r})"
+        )
+        return None
+
+    return CaldavTarget(
+        target_calendar.url, target_calendar.username, target_calendar.password
     )
-    return None
 
 
 @celery_app.task(name="app.tasks.sync_profile", pydantic=True)
 def sync_profile(profile: Profile):
     try:
-        engine = SyncEngine(profile)
-        engine.run()
+        if (
+            profile.main_calendar is not None
+            and profile.main_calendar.type != "virtual"
+        ):
+            SyncEngine(profile).run()
+        else:
+            logging.info(
+                "Main calendar is virtual — nothing to write, the feed is "
+                "computed on read instead (see GET /api/feed/{token}.ics)"
+            )
 
         task_sync = profile.task_sync_config
         if task_sync is not None and not task_sync.enabled:
             logging.info("Task sync disabled for profile, skipping schedule update")
             return
 
-        target = _resolve_task_sync_target(profile, engine)
+        target = _resolve_task_sync_target(profile)
         if target is None:
             return
 
-        logging.info("Sync completed successfully, starting schedule update")
+        logging.info("Starting schedule update")
         update_schedule(
             target,
             profile.tasks,

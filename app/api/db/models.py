@@ -44,12 +44,16 @@ class Calendar(BaseModel):
     __tablename__ = "calendars"
 
     # Stable key from the YAML config file, used to match/upsert this row
-    # across reloads — see api/services/config_loader/. Null for calendars
-    # created directly via the API (config-file reconciliation only
-    # touches rows that have a slug, so the two management modes coexist).
+    # across reloads — see api/config/. Null for calendars created directly
+    # via the API (config-file reconciliation only touches rows that have
+    # a slug, so the two management modes coexist).
     slug: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
-    type: Mapped[str] = mapped_column(String(64), nullable=False)  # "caldav" or "ical"
-    url: Mapped[str] = mapped_column(String(2048), nullable=False)
+    # "caldav" or "ical" (readable/writable sources) or "virtual" (no
+    # backing URL — a placeholder main_calendar for profiles that are only
+    # ever read through the .ics feed, never written to).
+    type: Mapped[str] = mapped_column(String(64), nullable=False)
+    # Null only for "virtual" calendars.
+    url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     username: Mapped[str | None] = mapped_column(String(255), nullable=True)
     password: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
@@ -70,7 +74,7 @@ class CalendarProfile(BaseModel):
         DateTime(timezone=True), nullable=True
     )
     # Secret token for the public, unauthenticated `.ics` subscribe feed
-    # (see api/modules/feed/router.py) — the token in the URL is the auth.
+    # (see api/feed/router.py) — the token in the URL is the auth.
     feed_token: Mapped[str | None] = mapped_column(
         String(64), unique=True, nullable=True
     )

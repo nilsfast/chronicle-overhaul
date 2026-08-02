@@ -3,7 +3,7 @@ import abc
 import icalendar
 import requests
 
-from api.schemas.sync_service import NormalizedEvent
+from api.sync.types import NormalizedEvent
 
 FETCH_TIMEOUT_SECONDS = 30
 

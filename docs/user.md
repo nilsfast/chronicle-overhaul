@@ -11,9 +11,12 @@ as a subscribable feed, and schedule tasks into free time.
   (rename, exclude, shift time) applied per source
 - Organize calendars using profiles
 - Automatic syncing on an interval, or trigger manually via the API
-- Subscribe to a profile's aggregated calendar as a `.ics` feed
+- Subscribe to a profile's aggregated calendar as a `.ics` feed — the main
+  calendar can be a real CalDAV server, or a `virtual` placeholder if you
+  just want the feed and don't need write access anywhere
 - Smart scheduling: create tasks that get scheduled into free slots and
-  synced to your calendar
+  synced to your calendar (requires a real CalDAV calendar somewhere to
+  write into)
 
 ## Configuring: the config file
 
@@ -58,7 +61,7 @@ profiles:
     name: Work
     main_calendar: work-caldav
     sync_interval_minutes: 30
-    feed_enabled: true
+    feed_token: "wk_9f2a1c7e4b6d8035f1a2c3e4b5d6a7f8"
     sources:
       - calendar: uni-lectures
         ruleset:
@@ -81,6 +84,33 @@ This defines one profile ("Work") whose main calendar is a CalDAV
 calendar, aggregating a university lecture feed into it (renaming
 lecture events as they're synced), syncing automatically every 30
 minutes, with a public `.ics` feed and smart task scheduling enabled.
+
+### Virtual calendars (feed-only profiles)
+
+A calendar with `type: virtual` has no `url`/`username`/`password` — it's
+a placeholder, not a real connection. Use it as a profile's
+`main_calendar` when you don't have (or don't want) a CalDAV server to
+write synced events into, and only care about reading the merged result:
+
+```yaml
+calendars:
+  - slug: uni-only
+    type: virtual
+
+profiles:
+  - slug: uni
+    name: University
+    main_calendar: uni-only
+    feed_token: "uni_3d5f7a9c1e2b4068a3c5e7f9b1d3a5c7"
+    sources:
+      - calendar: uni-lectures
+```
+
+Nothing is ever written to a virtual calendar — `POST /api/profile/{id}/sync`
+becomes a no-op for it, and it can't be a `task_sync.target_calendar`
+(there'd be nowhere to write the scheduled events). The `.ics` feed still
+works exactly the same, computed on the fly from the profile's sources
+each time it's requested.
 
 ### Sync rules reference
 
@@ -111,20 +141,28 @@ set by your admin in `.env`.
   runs automatically per `sync_interval_minutes`)
 - **Manage tasks**: `GET/POST/PUT/DELETE /api/task` — tasks aren't part
   of the config file since they're day-to-day data, not setup
-- **Get your feed URL**: `GET /api/profile/{id}` returns `feed_token`;
-  subscribe to `http://<host>:8000/api/feed/{feed_token}.ics` from any
-  calendar client
+- **Feed URL**: set `feed_token` in the config file (recommended, see
+  above) or `POST /api/profile/{id}/feed/rotate` for profiles managed
+  through the API instead; either way, subscribe to
+  `http://<host>:8000/api/feed/{feed_token}.ics` from any calendar client
 - Full endpoint reference: `http://localhost:8000/docs` (Swagger UI)
 
 ## Common Errors/Mistakes/Tips
 
-- The main calendar of a profile must support CalDAV (Chronicle writes
-  synced/scheduled events into it) — CalDAV sources can also be read from
-  as calendar sources
-- `feed_enabled: false` (or removing it) clears the feed token, breaking
-  any previously shared subscribe URL
+- A profile's main calendar can be `caldav` (writable), `ical`
+  (read-only), or `virtual` (no connection at all — feed-only, see
+  above). Calendar *sources* can additionally only be `ical` today.
+- `task_sync` needs a real `caldav` calendar to write scheduled events
+  into — either the main calendar itself, or an explicit
+  `target_calendar`. A config reload rejects `task_sync` on a profile
+  whose resolved target isn't `caldav` (e.g. main calendar is `virtual`
+  and no `target_calendar` override is set).
+- Removing `feed_token` (or setting it to `null`) disables the feed,
+  breaking any previously shared subscribe URL; changing its value
+  rotates it the same way.
 - If a config reload returns 400, the error message names the invalid
-  slug reference — nothing is applied until it's fixed
+  slug reference (or other problem, e.g. a reused `feed_token`) — nothing
+  is applied until it's fixed
 
 # Questions?
 

@@ -5,8 +5,8 @@ import yaml
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
-from api.services.config_loader.reconciler import ConfigError, apply_config
-from api.services.config_loader.schemas import ConfigFile
+from api.config.reconciler import ConfigError, apply_config
+from api.config.file_schemas import ConfigFile
 
 
 def load_config_file(path: str) -> ConfigFile | None:
