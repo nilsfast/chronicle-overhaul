@@ -328,12 +328,13 @@
     font-weight: 500;
     padding: 0.375rem 0.75rem; /* py-1.5 px-3 */
     border-radius: 0.375rem; /* rounded-md */
-    border: 1px solid transparent;
+    border: 1px solid var(--border);
     cursor: pointer;
     transition:
       opacity 0.15s,
       background 0.15s,
-      border-color 0.15s;
+      border-color 0.15s,
+      color 0.15s;
     white-space: nowrap;
   }
 
@@ -355,7 +356,13 @@
     border-color: var(--border);
   }
   .chr-btn-secondary:hover {
-    background: #f0f0f0;
+    border-color: var(--purple-mid);
+    color: var(--purple);
+  }
+
+  .chr-btn-sm {
+    padding: 0.25rem 0.625rem;
+    font-size: 0.75rem;
   }
 
   .chr-btn-purple {
@@ -375,6 +382,7 @@
   .chr-btn-ghost:hover {
     background: var(--surface);
     border-color: var(--border);
+    color: var(--purple);
   }
 
   .chr-btn-danger {
@@ -542,12 +550,15 @@
     transition: background 0.15s;
     margin-bottom: 0.5rem;
   }
+  .chr-sidebar-link:hover {
+    background: var(--surface);
+  }
 
   /* Card / Panel */
 
   .chr-panel {
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border-radius: 0.375rem;
     background: var(--bg);
     overflow: hidden;
   }
@@ -591,10 +602,19 @@
     gap: 0.75rem;
     align-items: flex-start;
     background: var(--bg);
-    transition: background 0.15s;
+    border: 1px solid var(--border);
+    border-radius: 0.375rem;
+    margin-bottom: 0.5rem;
+    transition:
+      background 0.15s,
+      border-color 0.15s;
+  }
+  .chr-task-item:last-child {
+    margin-bottom: 0;
   }
   .chr-task-item:hover {
     background: var(--surface);
+    border-color: var(--purple-mid);
   }
 
   .chr-back-link {

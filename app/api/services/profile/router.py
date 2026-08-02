@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session, joinedload
 from api.services.profile.tasks import sync_profile
 from api.core.auth import get_current_active_user, auth_responses
 from api.db.session import get_db
-from api.models import CalendarProfile as ProfileModel, CalendarSource, User
+from api.models import CalendarProfile as ProfileModel, CalendarSource, Calendar, User
 from api.schemas import ProfileCreate, Source, ProfileReadShort, SourceCreate, Profile
 
 
@@ -20,6 +20,19 @@ def _get_profile_or_404(profile_id: str, user: User, db: Session) -> ProfileMode
             status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found"
         )
     return profile
+
+
+def _get_owned_calendar_or_404(calendar_id: str, user: User, db: Session) -> Calendar:
+    calendar = (
+        db.query(Calendar)
+        .filter(Calendar.id == calendar_id, Calendar.owner_id == user.id)
+        .first()
+    )
+    if not calendar:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Calendar not found"
+        )
+    return calendar
 
 
 def _get_source_or_404(
@@ -66,10 +79,7 @@ def get_profile(
     user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
-    profile = _get_profile_or_404(profile_id, user, db)
-    print(profile.calendar_sources)
-
-    return profile
+    return _get_profile_or_404(profile_id, user, db)
 
 
 @profile_router.post(
@@ -153,11 +163,10 @@ def add_profile_source(
     db: Session = Depends(get_db),
 ):
     profile = _get_profile_or_404(profile_id, current_user, db)
-
-    # TODO Validate source_data
+    calendar = _get_owned_calendar_or_404(source_data.calendar_id, current_user, db)
 
     new_source = CalendarSource(
-        profile_id=profile.id, calendar_id=source_data.calendar_id, ruleset=[]
+        profile_id=profile.id, calendar_id=calendar.id, ruleset=[]
     )
     db.add(new_source)
     db.commit()
@@ -193,5 +202,4 @@ def request_sync_profile(
 ):
     profile = _get_profile_or_404(profile_id, current_user, db)
     profile_data = Profile.model_validate(profile).model_dump()
-    print(profile_data)
     sync_profile.delay(profile_data)

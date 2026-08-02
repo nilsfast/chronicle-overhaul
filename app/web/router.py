@@ -43,7 +43,6 @@ router = APIRouter()
 
 @router.get("/")
 async def root(request: Request, user=Depends(get_current_user_cookie)):
-    print(f"User: {user}")
     if user:
         return templates.TemplateResponse(
             request, "dashboard.html", {"request": request}

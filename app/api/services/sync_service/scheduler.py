@@ -115,27 +115,12 @@ def update_schedule(target: CaldavTarget, tasks: list[Task]):
     logging.info("Starting solver")
     schedule = solver.solve(solver_tasks, solver_events)
     logging.info("Solver finished")
-    # print(schedule)
 
     if not schedule:
         logging.warning("No valid schedule found")
         return
 
-    # for item in schedule:
-    #     logging.info(item)
-
-    # delete all events that have X-CHRONICLE-TASK set
-    # create new events for each task in the schedule, setting X-CHRONICLE-TASK to the task id
     logging.info("Updating calendar with new schedule")
-
-    # Get existing events with X-CHRONICLE-TASK and delete them
-    # existing_events = calendar.search()
-    # for event in existing_events:
-    #     if event.component.get("X-CHRONICLE-TASK"):
-    #         logging.info(
-    #             f"Deleting existing scheduled event: {event.component.get('summary')}"
-    #         )
-    #         event.delete()
 
     for task_event in schedule:
         event = Event()

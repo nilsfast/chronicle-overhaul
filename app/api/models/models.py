@@ -70,7 +70,7 @@ class Calendar(BaseModel):
 class CalendarProfile(BaseModel):
     __tablename__ = "calendar_profiles"
 
-    user_id: Mapped[int] = mapped_column(
+    user_id: Mapped[str] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)

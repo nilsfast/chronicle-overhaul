@@ -9,8 +9,21 @@ from api.schemas.sync_service import NormalizedEvent
 
 from api.schemas import Profile, Source, Condition, Action, Rule
 
+# Rules are user-configured (via JSON ruleset), so field names must be
+# allow-listed rather than passed straight into getattr/setattr. Only the
+# string fields are exposed — dtstart/dtend/uid aren't valid targets for the
+# string-only operators below, and uid is overwritten by the sync engine
+# right after rules run anyway.
+RULE_EDITABLE_FIELDS = {"summary", "description"}
+
 
 def evaluate_condition(event: NormalizedEvent, condition: Condition) -> bool:
+    if condition.field not in RULE_EDITABLE_FIELDS:
+        logging.warning(
+            f"Ignoring rule condition on unsupported field: {condition.field}"
+        )
+        return False
+
     field_value = getattr(event, condition.field, "")
     match condition.operator:
         case "contains":
@@ -30,7 +43,13 @@ def apply_actions(event: NormalizedEvent, actions: list[Action]) -> NormalizedEv
     for action in actions:
         match action.type:
             case "set_field":
-                setattr(event, action.field["name"], action.field["value"])
+                field_name = action.field.get("name")
+                if field_name not in RULE_EDITABLE_FIELDS:
+                    logging.warning(
+                        f"Ignoring rule action on unsupported field: {field_name}"
+                    )
+                    continue
+                setattr(event, field_name, action.field["value"])
     return event
 
 
@@ -82,18 +101,17 @@ class SyncEngine:
 
     def run(self):
         logging.info("Starting sync run...")
-        # TODO think about if its a good idea to build the index for every source, or if we should build it once and then update it as we go
         dest_index = self.target.build_index()
+        all_source_uids: set[str] = set()
+
         for source, source_config in self.sources:
             logging.info(f"Processing source: {source_config.calendar.url}")
             source_events = source.fetch()
 
-            source_uids = set()
-
             for norm_event, source_event in source_events:
                 # Generate our own UID based on a hash of the event's canonical data
                 our_uid = str(norm_event.uid) + "@" + source_config.id + ".chronicle"
-                source_uids.add(our_uid)
+                all_source_uids.add(our_uid)
 
                 # Apply rules to get the final event data that we want to represent in the destination calendar
                 final_event = apply_rules(norm_event, source_config.ruleset)
@@ -129,40 +147,30 @@ class SyncEngine:
                             f"Updating event UID={our_uid} due to hash mismatch"
                         )
                         self.target.update_raw(dest["href"], source_event)
-                        print(f"Updated event {source_event.to_ical().decode()}")
                     else:
                         logging.info(f"Event UID={our_uid} unchanged")
                 else:
                     logging.info(f"Creating new event UID={our_uid}")
                     self.target.create(source_event)
 
-            # Deletions (optional, policy-based)
-            # Only delete events that were created by this source (check X-CHRONICLE-SOURCE)
-            for uid, dest in dest_index.items():
-                logging.debug(f"Checking if destination event UID={uid} needs deletion")
-                if uid not in source_uids:
-                    # Only delete if the event has X-CHRONICLE-SOURCE matching this source
-                    raw_event = self.target.calendar.event_by_url(
-                        dest["href"]
-                    ).component
-                    if str(raw_event.get("X-CHRONICLE-SOURCE", "")) == source_config.id:
-                        logging.info(
-                            f"Deleting event UID={uid} not found in source {source_config.id}"
-                        )
-                        self.target.delete(dest["href"])
-        logging.info("Sync run complete.")
-
-        source_ids = [source_model.id for _, source_model in self.sources]
-
-        # Delete all the events with the source ID that are not in the source anymore
+        # Deletions: remove any chronicle-managed destination event that is no
+        # longer produced by any currently configured source — either because
+        # the source dropped the event, or because the source itself was
+        # removed from the profile. UIDs are namespaced per source
+        # (`{event_uid}@{source_id}.chronicle`), so a single membership check
+        # against the combined set of UIDs seen this run is equivalent to
+        # checking against that event's owning source alone. `source_id` on
+        # the index entry (the X-CHRONICLE-SOURCE tag) was already captured
+        # by build_index(), so no extra network calls are needed here.
+        # Events without that tag were not created by Chronicle and are left
+        # untouched.
         for uid, dest in dest_index.items():
-            logging.debug(f"Final check for destination event UID={uid} for deletion")
-            raw_event = self.target.calendar.event_by_url(dest["href"]).component
-            source_id = str(raw_event.get("X-CHRONICLE-SOURCE", ""))
-            # If the source ID is not in any of the current sources
-            if source_id and source_id not in source_ids:
+            if uid in all_source_uids:
+                continue
+            if dest["source_id"]:
                 logging.info(
-                    f"Deleting event UID={uid} with source ID {source_id} that is not in any current sources"
+                    f"Deleting event UID={uid} (source={dest['source_id']}) no longer present in its source"
                 )
                 self.target.delete(dest["href"])
-        logging.info("Final cleanup complete.")
+
+        logging.info("Sync run complete.")

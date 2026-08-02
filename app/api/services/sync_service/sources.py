@@ -5,6 +5,8 @@ import requests
 
 from api.schemas.sync_service import NormalizedEvent
 
+FETCH_TIMEOUT_SECONDS = 30
+
 
 class BaseSource(abc.ABC):
     @abc.abstractmethod
@@ -19,7 +21,7 @@ class IcsSource(BaseSource):
 
     def fetch(self) -> list[tuple[NormalizedEvent, icalendar.Event]]:
         logging.info(f"Fetching ICS events from {self.url}")
-        resp = requests.get(self.url)
+        resp = requests.get(self.url, timeout=FETCH_TIMEOUT_SECONDS)
         resp.raise_for_status()
 
         cal = icalendar.Calendar.from_ical(resp.text)

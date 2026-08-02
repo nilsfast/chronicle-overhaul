@@ -4,6 +4,8 @@ import icalendar
 import logging
 from api.schemas.sync_service import NormalizedEvent
 
+CALDAV_TIMEOUT_SECONDS = 30
+
 
 class CaldavTarget:
     def __init__(self, url, username, password):
@@ -14,13 +16,18 @@ class CaldavTarget:
             url=url,
             username=username,
             password=password,
+            timeout=CALDAV_TIMEOUT_SECONDS,
         )
         self.calendar = self.client.calendar(url=url)
         logging.info("Connected to CalDAV server")
 
     def build_index(self) -> dict[str, dict]:
         """
-        UID → {href,  event}
+        UID → {href, source_id, event}
+
+        `source_id` is the X-CHRONICLE-SOURCE tag captured here so callers
+        don't need a second round-trip (event_by_url) to find out which
+        source owns an event.
         """
         index = {}
 
@@ -30,6 +37,7 @@ class CaldavTarget:
             dtend = event.component["dtend"].dt
             index[uid] = {
                 "href": event.url,
+                "source_id": str(event.component.get("X-CHRONICLE-SOURCE", "")),
                 "event": NormalizedEvent(
                     uid=uid,
                     summary=str(event.component.get("summary", "")),
@@ -76,9 +84,7 @@ class CaldavTarget:
         start: datetime.datetime,
         end: datetime.datetime,
     ):
-        events = self.calendar.date_search(start, end)
-        print(events)
-        return events
+        return self.calendar.date_search(start, end)
 
     def clear_task_events(self):
         events = self.calendar.events()

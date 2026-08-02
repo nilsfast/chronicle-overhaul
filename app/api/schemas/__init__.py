@@ -62,7 +62,7 @@ class CalendarProfile(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: str
-    user_id: int
+    user_id: str
     name: str
     main_calendar_id: str | None
 

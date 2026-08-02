@@ -5,6 +5,7 @@ import caldav
 
 from api.schemas.sync_service import NormalizedEvent
 from api.services.sync_service.sources import IcsSource
+from api.services.sync_service.targets import CALDAV_TIMEOUT_SECONDS
 
 
 def _as_aware_datetime(value: datetime.date | datetime.datetime) -> datetime.datetime:
@@ -36,7 +37,10 @@ def fetch_calendar_events(
 
     if calendar.type == "caldav":
         client = caldav.DAVClient(
-            url=calendar.url, username=calendar.username, password=calendar.password
+            url=calendar.url,
+            username=calendar.username,
+            password=calendar.password,
+            timeout=CALDAV_TIMEOUT_SECONDS,
         )
         dav_calendar = client.calendar(url=calendar.url)
         normalized = []

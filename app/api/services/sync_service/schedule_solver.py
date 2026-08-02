@@ -42,8 +42,6 @@ class SchedulingSolver:
             interval_end = day_start + self.work_end * 60
             intervals.append([interval_start, interval_end])
 
-        print(intervals)
-
         return cp_model.Domain.FromIntervals(intervals)
 
     def solve(self, tasks: list[Task], existing_meetings) -> list[TaskEvent] | None:
